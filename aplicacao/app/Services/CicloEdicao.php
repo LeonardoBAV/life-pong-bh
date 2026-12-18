@@ -647,13 +647,16 @@ class CicloEdicao
         $hoje ??= now()->toDateString();
         $dtos = [];
 
-        foreach (Pontuacao::query()->with('atleta')->get() as $pontuacao) {
+        foreach (Pontuacao::query()->with(['atleta', 'edicao'])->get() as $pontuacao) {
             $dtos[] = new PontuacaoRanking(
                 atletaId: $pontuacao->atleta_id,
                 nome: $pontuacao->atleta->nome,
                 data: $pontuacao->data->toDateString(),
                 pontos: $pontuacao->pontos,
                 edicaoId: $pontuacao->edicao_id,
+                edicaoNumero: $pontuacao->edicao->numero,
+                colocacao: $pontuacao->colocacao->label(),
+                categoria: $pontuacao->categoria->label(),
             );
         }
 

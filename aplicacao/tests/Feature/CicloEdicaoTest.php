@@ -165,6 +165,9 @@ class CicloEdicaoTest extends TestCase
         $this->assertSame(100, $linhas[0]->total);
         $this->assertCount(8, $linhas[0]->entraram);
         $this->assertNotContains(500, array_map(fn ($item): int => $item->pontos, $linhas[0]->entraram));
+        $this->assertSame(1, $linhas[0]->entraram[0]->edicaoNumero);
+        $this->assertSame('Campeão', $linhas[0]->entraram[0]->colocacao);
+        $this->assertSame('Rachão Contender', $linhas[0]->entraram[0]->categoria);
     }
 
     public function test_troca_recria_os_jogos_com_os_atletas_do_grupo(): void

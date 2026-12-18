@@ -12,5 +12,8 @@ final class PontuacaoRanking
         public readonly string $data,
         public readonly int $pontos,
         public readonly int $edicaoId,
+        public readonly int $edicaoNumero = 0,
+        public readonly ?string $colocacao = null,
+        public readonly ?string $categoria = null,
     ) {}
 }
