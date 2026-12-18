@@ -23,7 +23,7 @@
 
         @if ($aba === 'inscricoes')
             @if ($painel['admin'])
-                <div class="lp-acoes">{!! $this->acoesVisiveis('inscrever', 'teto', 'modelo', 'sortear') !!}</div>
+                <div class="lp-acoes">{!! $this->acoesVisiveis('cadastrarAtleta', 'inscrever', 'teto', 'modelo') !!}</div>
             @endif
 
             @if ($painel['grade'])
@@ -34,23 +34,71 @@
                 <p class="lp-nota">{{ $painel['observacao'] }}</p>
             @endif
 
+            @if ($painel['podeDesfazerSorteio'])
+                <p class="lp-aviso">O sorteio já foi feito. Inscrever outro confirmado desfaz os grupos.</p>
+            @endif
+
             @if ($painel['inscricoes'] === [])
                 <p class="lp-vazio">Ninguém inscrito ainda.</p>
             @else
-                <ul class="lp-lista">
-                    @foreach ($painel['inscricoes'] as $inscricao)
-                        <li>
-                            <span>{{ $inscricao['nome'] }}</span>
-                            <span @class(['ok' => $inscricao['confirmado']])>{{ $inscricao['status'] }}</span>
-                        </li>
-                    @endforeach
-                </ul>
+                @if ($painel['alteraInscricoes'] && $inscricoesSelecionadas !== [])
+                    <div class="lp-lote">
+                        <span>{{ count($inscricoesSelecionadas) }} selecionados</span>
+                        {!! $this->acoesVisiveis('removerSelecionadas') !!}
+                    </div>
+                @endif
+
+                <div class="lp-tabela-wrap">
+                    <table class="lp-tabela">
+                        <thead>
+                            <tr>
+                                @if ($painel['alteraInscricoes'])
+                                    <th class="lp-check">
+                                        <input type="checkbox" wire:click="alternarTodasInscricoes" @checked(count($inscricoesSelecionadas) === count($painel['inscricoes'])) aria-label="Selecionar todas as inscrições">
+                                    </th>
+                                @endif
+                                <th>Inscrito às</th>
+                                <th>Atleta</th>
+                                <th>Presença</th>
+                                @if ($painel['alteraInscricoes'])
+                                    <th class="lp-dir">Ações</th>
+                                @endif
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach ($painel['inscricoes'] as $inscricao)
+                                <tr>
+                                    @if ($painel['alteraInscricoes'])
+                                        <td class="lp-check">
+                                            <input type="checkbox" value="{{ $inscricao['id'] }}" wire:model.live="inscricoesSelecionadas" aria-label="Selecionar {{ $inscricao['nome'] }}">
+                                        </td>
+                                    @endif
+                                    <td>{{ $inscricao['inscritoEm'] ?: '—' }}</td>
+                                    <td>
+                                        <a href="{{ $this->perfilDoAtleta($inscricao['atletaId']) }}">{{ $inscricao['nome'] }}</a>
+                                    </td>
+                                    <td>
+                                        <span @class(['lp-selo', 'ok' => $inscricao['confirmado']])>{{ $inscricao['status'] }}</span>
+                                    </td>
+                                    @if ($painel['alteraInscricoes'])
+                                        <td class="lp-dir">
+                                            <div class="lp-linha-acoes">
+                                                <button type="button" wire:click="mountAction('presenca', { inscricao: {{ $inscricao['id'] }} })">Presença</button>
+                                                <button type="button" class="perigo" wire:click="mountAction('removerInscricao', { inscricao: {{ $inscricao['id'] }} })">Remover</button>
+                                            </div>
+                                        </td>
+                                    @endif
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
             @endif
         @endif
 
         @if ($aba === 'grupos')
             @if ($painel['admin'])
-                <div class="lp-acoes">{!! $this->acoesVisiveis('sortear', 'confirmarGrupos', 'iniciarGrupos', 'trocar') !!}</div>
+                <div class="lp-acoes">{!! $this->acoesVisiveis('sortear', 'desfazerSorteio', 'confirmarGrupos', 'iniciarGrupos', 'trocar') !!}</div>
             @endif
 
             @if ($painel['grupos'] === [])
@@ -63,7 +111,7 @@
                             <ul>
                                 @foreach ($grupo['atletas'] as $atleta)
                                     <li>
-                                        {{ $atleta['nome'] }}
+                                        <a href="{{ $this->perfilDoAtleta($atleta['atletaId']) }}">{{ $atleta['nome'] }}</a>
                                         @if ($atleta['pote'])
                                             <small>pote {{ $atleta['pote'] }}@if ($atleta['ranking']) · ranking {{ $atleta['ranking'] }}@endif</small>
                                         @else
@@ -72,28 +120,29 @@
                                         @if ($atleta['desempate'])
                                             <small>sorteio {{ $atleta['desempate'] }}</small>
                                         @endif
+                                        @if ($atleta['classifica'] === false)
+                                            <small>fica na fase de grupos</small>
+                                        @endif
                                     </li>
                                 @endforeach
                             </ul>
 
-                            @if ($grupo['temResultado'])
-                                <ol>
-                                    @foreach ($grupo['classificacao'] as $linha)
-                                        <li @class(['classifica' => $linha['classifica']])>
-                                            {{ $linha['nome'] }}
-                                            @unless ($linha['classifica'])
-                                                <small>fica na fase de grupos</small>
-                                            @endunless
-                                        </li>
-                                    @endforeach
-                                </ol>
-                            @endif
-
                             @foreach ($grupo['jogos'] as $jogo)
                                 <div class="lp-jogo">
-                                    <div>
+                                    <div class="lp-confronto">
                                         <strong>{{ $jogo['nomeA'] }}</strong>
-                                        <span>{{ $jogo['resumo'] }}</span>
+                                        @if ($jogo['sets'] !== [])
+                                            <button type="button" class="lp-placar" style="anchor-name: --jogo-{{ $jogo['id'] }}" popovertarget="jogo-{{ $jogo['id'] }}" aria-label="Sets de {{ $jogo['nomeA'] }} e {{ $jogo['nomeB'] }}">{{ $jogo['placar'] }}</button>
+                                            <div id="jogo-{{ $jogo['id'] }}" popover class="lp-popover" style="position-anchor: --jogo-{{ $jogo['id'] }}">
+                                                <div class="lp-popover-sets">
+                                                    @foreach ($jogo['sets'] as $set)
+                                                        <p>Set {{ $set['numero'] }} <span>{{ $set['pontosA'] }}–{{ $set['pontosB'] }}</span></p>
+                                                    @endforeach
+                                                </div>
+                                            </div>
+                                        @else
+                                            <span class="lp-placar estatico">{{ $jogo['placar'] }}</span>
+                                        @endif
                                         <strong>{{ $jogo['nomeB'] }}</strong>
                                     </div>
                                     @if ($lancaSumula)
@@ -179,16 +228,35 @@
         .lp-aviso { margin: 0; padding: .6rem .8rem; border-radius: .6rem; background: light-dark(#ffedd5, #431407); }
         .lp-vazio { margin: 0; }
         .lp-acoes { display: flex; flex-wrap: wrap; gap: .5rem; }
-        .lp-lista, .lp-grupos ul, .lp-grupos ol { list-style: none; margin: 0; padding: 0; }
-        .lp-lista li, .lp-grupos li { display: flex; justify-content: space-between; gap: 1rem; padding: .45rem 0; border-bottom: 1px solid light-dark(#e7e5e4, #44403c); }
-        .lp-lista .ok { color: #c2410c; font-weight: 650; }
+        .lp-grupos ul, .lp-grupos ol { list-style: none; margin: 0; padding: 0; }
+        .lp-grupos li { display: flex; justify-content: space-between; gap: 1rem; padding: .45rem 0; border-bottom: 1px solid light-dark(#e7e5e4, #44403c); }
+        .lp-tabela-wrap { overflow-x: auto; border: 1px solid light-dark(#e7e5e4, #44403c); border-radius: .8rem; background: light-dark(#fff, #1c1917); }
+        .lp-tabela { width: 100%; border-collapse: collapse; min-width: 36rem; }
+        .lp-tabela th, .lp-tabela td { text-align: left; padding: .8rem 1rem; border-bottom: 1px solid light-dark(#e7e5e4, #44403c); vertical-align: middle; }
+        .lp-tabela th { font-size: .78rem; letter-spacing: .02em; text-transform: uppercase; color: light-dark(#57534e, #d6d3d1); background: light-dark(#fafaf9, #292524); }
+        .lp-tabela tbody tr:last-child td { border-bottom: 0; }
+        .lp-tabela tbody tr:hover { background: light-dark(#fff7ed, #292524); }
+        .lp-tabela a, .lp-grupos a { color: light-dark(#9a3412, #fdba74); font-weight: 650; text-decoration: none; }
+        .lp-tabela a:hover, .lp-grupos a:hover { text-decoration: underline; }
+        .lp-check { width: 2.5rem; }
+        .lp-tabela th.lp-dir, .lp-tabela td.lp-dir { text-align: right; }
+        .lp-selo { display: inline-flex; border-radius: 999px; padding: .15rem .55rem; font-size: .8rem; background: light-dark(#f5f5f4, #44403c); }
+        .lp-selo.ok { background: light-dark(#ffedd5, #431407); color: light-dark(#9a3412, #fdba74); font-weight: 650; }
+        .lp-linha-acoes { display: flex; justify-content: flex-end; gap: .4rem; }
+        .lp-linha-acoes button, .lp-lote button { border: 1px solid light-dark(#d6d3d1, #57534e); background: transparent; color: inherit; border-radius: .5rem; padding: .3rem .65rem; cursor: pointer; font: inherit; }
+        .lp-linha-acoes button.perigo { color: #b91c1c; border-color: light-dark(#fecaca, #7f1d1d); }
+        .lp-lote { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .65rem .8rem; border-radius: .7rem; background: light-dark(#fff7ed, #431407); }
         .lp-grupos { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1rem; }
         .lp-grupos section { border: 1px solid light-dark(#e7e5e4, #44403c); border-radius: .8rem; padding: .8rem 1rem; }
         .lp-grupos h3, .lp-coluna h3 { margin: 0 0 .5rem; font-size: .95rem; }
         .lp-grupos small { display: block; color: light-dark(#78716c, #a8a29e); }
-        .lp-grupos .classifica { font-weight: 650; }
         .lp-jogo { display: flex; justify-content: space-between; gap: .5rem; align-items: center; padding: .45rem 0; }
-        .lp-jogo span { margin: 0 .35rem; color: light-dark(#78716c, #a8a29e); }
+        .lp-confronto { display: flex; align-items: center; gap: .45rem; flex-wrap: wrap; }
+        .lp-placar { border: 0; border-radius: 999px; padding: .15rem .55rem; font: inherit; font-weight: 650; background: light-dark(#fff7ed, #431407); color: light-dark(#9a3412, #fdba74); cursor: pointer; }
+        .lp-placar.estatico { background: transparent; color: light-dark(#78716c, #a8a29e); font-weight: 500; cursor: default; }
+        .lp-popover { margin: 0; inset: auto; position-area: bottom; position-try-fallbacks: flip-block; width: max-content; border: 1px solid light-dark(#e7e5e4, #44403c); border-radius: .7rem; padding: .7rem .9rem; background: light-dark(#fff, #1c1917); color: inherit; font: inherit; box-shadow: 0 12px 32px rgb(0 0 0 / .16); }
+        .lp-popover-sets { display: grid; grid-template-columns: repeat(2, max-content); gap: .35rem 1.2rem; }
+        .lp-popover p { display: flex; justify-content: space-between; gap: .8rem; margin: 0; }
         .lp-draw { display: flex; gap: 2.2rem; overflow-x: auto; padding: .5rem .25rem 1.5rem; }
         .lp-coluna { min-width: 15.5rem; display: flex; flex-direction: column; }
         .lp-miolo { min-height: var(--altura); display: flex; flex-direction: column; justify-content: space-around; flex: 1; }

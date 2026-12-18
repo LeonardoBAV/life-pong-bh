@@ -9,6 +9,7 @@ use App\Enums\FasePartida;
 use App\Enums\ModeloGrupos;
 use App\Enums\StatusEdicao;
 use App\Enums\StatusInscricao;
+use App\Filament\Resources\EdicaoResource\Pages\ViewEdicao;
 use App\Models\Atleta;
 use App\Models\Edicao;
 use App\Models\GrupoAtleta;
@@ -20,6 +21,7 @@ use App\Models\Usuario;
 use App\Services\CicloEdicao;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 class CicloEdicaoTest extends TestCase
@@ -204,6 +206,200 @@ class CicloEdicaoTest extends TestCase
         }
     }
 
+    public function test_admin_cadastra_e_remove_inscricao_antes_do_placar(): void
+    {
+        $edicao = $this->ciclo->criar([
+            'data' => '2027-01-08',
+            'max_jogadores' => 8,
+        ]);
+        $edicao = $this->ciclo->abrirInscricoes($edicao);
+
+        $inscricao = $this->ciclo->cadastrarEInscrever($edicao, [
+            'nome' => 'Nina Costa',
+            'apelido' => 'Nina',
+        ], StatusInscricao::Confirmado);
+
+        $this->assertSame('Nina Costa', $inscricao->atleta->nome);
+        $this->assertSame(1, $edicao->inscricoes()->count());
+
+        $this->ciclo->removerInscricao($edicao->fresh(), $inscricao->fresh());
+
+        $this->assertSame(0, $edicao->inscricoes()->count());
+        $this->assertTrue(Atleta::query()->where('nome', 'Nina Costa')->exists());
+    }
+
+    public function test_inscrever_depois_do_sorteio_desfaz_os_grupos(): void
+    {
+        $edicao = $this->edicaoSorteada();
+        $novo = Atleta::query()->create(['nome' => 'Extra', 'ativo' => true]);
+
+        $this->ciclo->inscrever($edicao->fresh(), $novo, StatusInscricao::Confirmado);
+
+        $edicao->refresh();
+        $this->assertSame(0, $edicao->grupos()->count());
+        $this->assertSame(5, $edicao->inscricoes()->count());
+        $this->assertSame(StatusEdicao::InscricoesFechadas, $edicao->status);
+    }
+
+    public function test_desfazer_sorteio_mantem_as_inscricoes(): void
+    {
+        $edicao = $this->edicaoSorteada();
+        $edicao = $this->ciclo->confirmarGrupos($edicao);
+
+        $edicao = $this->ciclo->desfazerSorteio($edicao->fresh());
+
+        $this->assertSame(0, $edicao->grupos()->count());
+        $this->assertSame(0, $edicao->partidas()->count());
+        $this->assertSame(4, $edicao->inscricoes()->count());
+        $this->assertSame(StatusEdicao::InscricoesFechadas, $edicao->status);
+    }
+
+    public function test_placar_impede_nova_inscricao_e_desfazer_sorteio(): void
+    {
+        $admin = Usuario::query()->where('email', 'admin@lifepongbh.test')->firstOrFail();
+        $edicao = $this->edicaoSorteada();
+        $edicao = $this->ciclo->confirmarGrupos($edicao);
+        $edicao = $this->ciclo->iniciarFaseGrupos($edicao);
+        $partida = $edicao->partidas()->where('fase', FasePartida::Grupos)->firstOrFail();
+        $this->ciclo->lancarSumula($admin, $partida, ['sets' => $this->tresAZero()]);
+
+        $novo = Atleta::query()->create(['nome' => 'Extra', 'ativo' => true]);
+
+        try {
+            $this->ciclo->inscrever($edicao->fresh(), $novo, StatusInscricao::Confirmado);
+            $this->fail('A inscrição deveria ser recusada depois do placar.');
+        } catch (RegraDeJogo $excecao) {
+            $this->assertSame('Já existe placar. Não dá para alterar a inscrição.', $excecao->getMessage());
+        }
+
+        $this->assertSame(0, $edicao->inscricoes()->where('atleta_id', $novo->id)->count());
+        $this->assertGreaterThan(0, $edicao->grupos()->count());
+
+        try {
+            $this->ciclo->desfazerSorteio($edicao->fresh());
+            $this->fail('O sorteio deveria ficar travado depois do placar.');
+        } catch (RegraDeJogo $excecao) {
+            $this->assertSame('Não dá para desfazer o sorteio nesta fase.', $excecao->getMessage());
+        }
+
+        $this->assertGreaterThan(0, $edicao->grupos()->count());
+    }
+
+    public function test_botoes_de_sorteio_ficam_na_aba_de_grupos(): void
+    {
+        $admin = Usuario::query()->where('email', 'admin@lifepongbh.test')->firstOrFail();
+        $edicao = $this->edicaoSorteada();
+
+        $this->actingAs($admin)
+            ->get('/admin/edicoes/'.$edicao->id)
+            ->assertOk()
+            ->assertDontSee('Gerar sorteio')
+            ->assertDontSee('Desfazer sorteio')
+            ->assertSee('Inscrever outro confirmado desfaz os grupos');
+
+        Livewire::actingAs($admin)
+            ->test(ViewEdicao::class, ['record' => $edicao->id])
+            ->call('selecionarAba', 'grupos')
+            ->assertSee('Gerar sorteio')
+            ->assertSee('Desfazer sorteio');
+    }
+
+    public function test_edicao_nova_mostra_sorteio_na_aba_de_grupos(): void
+    {
+        $admin = Usuario::query()->where('email', 'admin@lifepongbh.test')->firstOrFail();
+        $edicao = $this->ciclo->criar([
+            'data' => '2027-01-15',
+            'max_jogadores' => 8,
+        ]);
+
+        foreach (range(1, 4) as $i) {
+            $this->ciclo->inscrever(
+                $edicao,
+                Atleta::query()->create(['nome' => "Novo {$i}", 'ativo' => true]),
+                StatusInscricao::Confirmado,
+            );
+        }
+
+        $this->actingAs($admin)
+            ->get('/admin/edicoes/'.$edicao->id)
+            ->assertOk()
+            ->assertDontSee('Gerar sorteio');
+
+        Livewire::actingAs($admin)
+            ->test(ViewEdicao::class, ['record' => $edicao->id])
+            ->call('selecionarAba', 'grupos')
+            ->assertSee('Gerar sorteio')
+            ->callAction('sortear')
+            ->assertHasNoActionErrors();
+
+        $this->assertGreaterThan(0, $edicao->fresh()->grupos()->count());
+        $this->assertSame(StatusEdicao::InscricoesFechadas, $edicao->fresh()->status);
+    }
+
+    public function test_reabre_inscricoes_quando_ainda_nao_houve_sorteio(): void
+    {
+        $admin = Usuario::query()->where('email', 'admin@lifepongbh.test')->firstOrFail();
+        $edicao = $this->ciclo->criar([
+            'data' => '2027-01-22',
+            'max_jogadores' => 8,
+        ]);
+        $edicao = $this->ciclo->abrirInscricoes($edicao);
+
+        foreach (range(1, 4) as $i) {
+            $this->ciclo->inscrever(
+                $edicao,
+                Atleta::query()->create(['nome' => "Reabre {$i}", 'ativo' => true]),
+                StatusInscricao::Confirmado,
+            );
+        }
+
+        $edicao = $this->ciclo->fecharInscricoes($edicao->fresh());
+        $this->assertNotNull($edicao->categoria);
+
+        $this->actingAs($admin)
+            ->get('/admin/edicoes/'.$edicao->id)
+            ->assertOk()
+            ->assertSee('Reabrir inscrições');
+
+        $edicao = $this->ciclo->reabrirInscricoes($edicao->fresh());
+
+        $this->assertSame(StatusEdicao::InscricoesAbertas, $edicao->status);
+        $this->assertNull($edicao->categoria);
+        $this->assertSame(4, $edicao->inscricoes()->count());
+
+        $edicao = $this->ciclo->fecharInscricoes($edicao);
+        $this->ciclo->sortear($edicao, 3);
+
+        try {
+            $this->ciclo->reabrirInscricoes($edicao->fresh());
+            $this->fail('As inscrições deveriam continuar fechadas depois do sorteio.');
+        } catch (RegraDeJogo $excecao) {
+            $this->assertSame('Desfaça o sorteio antes de reabrir as inscrições.', $excecao->getMessage());
+        }
+    }
+
+    public function test_card_do_jogo_mostra_sets_ganhos(): void
+    {
+        $admin = Usuario::query()->where('email', 'admin@lifepongbh.test')->firstOrFail();
+        $edicao = $this->edicaoSorteada();
+        $edicao = $this->ciclo->confirmarGrupos($edicao);
+        $edicao = $this->ciclo->iniciarFaseGrupos($edicao);
+        $partida = $edicao->partidas()->where('fase', FasePartida::Grupos)->firstOrFail();
+        $this->ciclo->lancarSumula($admin, $partida, ['sets' => $this->tresAZero()]);
+
+        Livewire::actingAs($admin)
+            ->test(ViewEdicao::class, ['record' => $edicao->id])
+            ->call('selecionarAba', 'grupos')
+            ->assertSee('3 - 0')
+            ->assertSee('Set 1')
+            ->assertSee('11–0')
+            ->assertSee('11–5')
+            ->assertSee('11–7')
+            ->call('mountAction', 'sumula', ['partida' => $partida->id])
+            ->assertSee('Set 1')
+            ->assertDontSee('Mesa');
+    }
+
     public function test_menos_de_quatro_nao_fecha_e_set_invalido_nao_grava(): void
     {
         $edicao = $this->ciclo->criar([
@@ -218,6 +414,28 @@ class CicloEdicaoTest extends TestCase
 
         $this->expectException(RegraDeJogo::class);
         $this->ciclo->fecharInscricoes($edicao);
+    }
+
+    /**
+     * @return list<array{pontos_a: int, pontos_b: int}>
+     */
+    private function edicaoSorteada(): Edicao
+    {
+        $edicao = $this->ciclo->criar([
+            'data' => '2027-01-08',
+            'max_jogadores' => 8,
+        ]);
+        $edicao = $this->ciclo->abrirInscricoes($edicao);
+
+        foreach (range(1, 4) as $i) {
+            $this->ciclo->inscrever(
+                $edicao,
+                Atleta::query()->create(['nome' => "Sorteado {$i}", 'ativo' => true]),
+                StatusInscricao::Confirmado,
+            );
+        }
+
+        return $this->ciclo->sortear($this->ciclo->fecharInscricoes($edicao->fresh()), 7);
     }
 
     /**

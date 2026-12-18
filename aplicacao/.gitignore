@@ -6,7 +6,10 @@
 .phpactor.json
 .phpunit.result.cache
 /.codex
-/.cursor/
+/.cursor/*
+!/.cursor/mcp.json
+!/.cursor/skills/
+!/.cursor/skills/**
 /.idea
 /.nova
 /.phpunit.cache

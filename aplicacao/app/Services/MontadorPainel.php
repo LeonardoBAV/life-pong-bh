@@ -14,6 +14,7 @@ use App\Enums\StatusPartida;
 use App\Models\Edicao;
 use App\Models\Grupo;
 use App\Models\Partida;
+use Illuminate\Support\Collection;
 
 class MontadorPainel
 {
@@ -53,12 +54,24 @@ class MontadorPainel
             'confirmados' => $confirmados,
             'grade' => $confirmados >= 2 ? $this->ciclo->descreverGrade($edicao) : null,
             'admin' => $admin,
+            'podeDesfazerSorteio' => $admin && $this->ciclo->podeDesfazerSorteio($edicao),
+            'alteraInscricoes' => $admin && ! in_array($edicao->status, [
+                StatusEdicao::MataMata,
+                StatusEdicao::Encerrada,
+                StatusEdicao::Cancelada,
+            ], true),
             'inscricoes' => $edicao->inscricoes
-                ->sortBy(fn ($inscricao) => $inscricao->atleta->nome)
+                ->sortBy([
+                    ['created_at', 'asc'],
+                    ['id', 'asc'],
+                ])
                 ->map(fn ($inscricao): array => [
-                    'nome' => $inscricao->atleta->nomeExibicao(),
+                    'id' => $inscricao->id,
+                    'atletaId' => $inscricao->atleta_id,
+                    'nome' => $inscricao->atleta->nome,
                     'status' => $inscricao->status->label(),
                     'confirmado' => $inscricao->status->value === 'confirmado',
+                    'inscritoEm' => $inscricao->created_at?->timezone('America/Sao_Paulo')->format('H:i'),
                 ])
                 ->values()
                 ->all(),
@@ -76,32 +89,30 @@ class MontadorPainel
         $completo = $grupo->partidas->isNotEmpty()
             && $grupo->partidas->every(fn (Partida $partida): bool => $partida->vencedor_id !== null);
         $temResultado = $grupo->partidas->contains(fn (Partida $partida): bool => $partida->vencedor_id !== null);
-        $porId = $grupo->atletas->keyBy('atleta_id');
+        $classificam = array_flip(array_slice($ordem, 0, 2));
 
         return [
             'letra' => $grupo->letra,
             'completo' => $completo,
             'temResultado' => $temResultado,
             'atletas' => $grupo->atletas->map(fn ($vinculo): array => [
+                'atletaId' => $vinculo->atleta_id,
                 'nome' => $vinculo->atleta->nomeExibicao(),
                 'pote' => $vinculo->pote,
                 'ranking' => $vinculo->posicao_ranking,
                 'desempate' => $admin ? $vinculo->desempate_sorteio : null,
+                'classifica' => $temResultado ? isset($classificam[$vinculo->atleta_id]) : null,
             ])->values()->all(),
-            'classificacao' => collect($ordem)->values()->map(function (int $atletaId, int $indice) use ($porId): array {
-                $vinculo = $porId[$atletaId];
-
-                return [
-                    'posicao' => $indice + 1,
-                    'nome' => $vinculo->atleta->nomeExibicao(),
-                    'classifica' => $indice < 2,
-                ];
-            })->all(),
             'jogos' => $grupo->partidas->map(fn (Partida $partida): array => [
                 'id' => $partida->id,
                 'nomeA' => $partida->atletaA?->nomeExibicao(),
                 'nomeB' => $partida->atletaB?->nomeExibicao(),
-                'resumo' => $this->resumo($partida),
+                'placar' => $this->placar($partida),
+                'sets' => $partida->sets->sortBy('numero')->map(fn ($set): array => [
+                    'numero' => $set->numero,
+                    'pontosA' => $set->pontos_a,
+                    'pontosB' => $set->pontos_b,
+                ])->values()->all(),
                 'status' => $partida->status->label(),
             ])->values()->all(),
         ];
@@ -173,7 +184,7 @@ class MontadorPainel
     }
 
     /**
-     * @param  \Illuminate\Support\Collection<int, Partida>  $mata
+     * @param  Collection<int, Partida>  $mata
      * @return array<string, mixed>
      */
     private function drawDasPartidas(Edicao $edicao, $mata): array
@@ -233,7 +244,7 @@ class MontadorPainel
     }
 
     /**
-     * @param  \Illuminate\Support\Collection<int, string>  $nomes
+     * @param  Collection<int, string>  $nomes
      * @return array<string, mixed>
      */
     private function linhaPrevia(?int $atletaId, ?string $rotulo, bool $aguardando, $nomes): array
@@ -285,7 +296,7 @@ class MontadorPainel
         ];
     }
 
-    private function resumo(Partida $partida): string
+    private function placar(Partida $partida): string
     {
         if ($partida->status === StatusPartida::Wo) {
             return 'WO';
@@ -295,8 +306,9 @@ class MontadorPainel
             return 'Aguardando';
         }
 
-        return $partida->sets
-            ->map(fn ($set): string => $set->pontos_a.'–'.$set->pontos_b)
-            ->implode(' · ');
+        $ganhosA = $partida->sets->filter(fn ($set): bool => $set->pontos_a > $set->pontos_b)->count();
+        $ganhosB = $partida->sets->filter(fn ($set): bool => $set->pontos_b > $set->pontos_a)->count();
+
+        return $ganhosA.' - '.$ganhosB;
     }
 }

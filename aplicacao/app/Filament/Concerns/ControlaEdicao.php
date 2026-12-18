@@ -9,9 +9,14 @@ use App\Enums\ModeloGrupos;
 use App\Enums\StatusEdicao;
 use App\Enums\StatusInscricao;
 use App\Enums\StatusPartida;
+use App\Filament\Jogador\Pages\PerfilAtleta;
+use App\Filament\Resources\AtletaResource;
+use App\Filament\Resources\EdicaoResource;
 use App\Models\Atleta;
 use App\Models\Edicao;
+use App\Models\Inscricao;
 use App\Models\Partida;
+use App\Models\Usuario;
 use App\Services\CicloEdicao;
 use App\Services\MontadorPainel;
 use Filament\Actions\Action;
@@ -19,15 +24,39 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
+use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Support\Enums\Width;
 use Illuminate\Support\Facades\Auth;
 
 trait ControlaEdicao
 {
     public string $aba = 'inscricoes';
 
+    /** @var list<int|string> */
+    public array $inscricoesSelecionadas = [];
+
     public function selecionarAba(string $aba): void
     {
         $this->aba = $aba;
+    }
+
+    public function perfilDoAtleta(int $atletaId): string
+    {
+        if ($this->eAdmin()) {
+            return AtletaResource::getUrl('view', ['record' => $atletaId]);
+        }
+
+        return PerfilAtleta::getUrl(['atleta' => $atletaId], panel: 'jogador');
+    }
+
+    public function alternarTodasInscricoes(): void
+    {
+        $ids = collect($this->painel()['inscricoes'])->pluck('id')->map(fn ($id): int => (int) $id)->all();
+        $marcadas = array_map('intval', $this->inscricoesSelecionadas);
+
+        $this->inscricoesSelecionadas = count($marcadas) === count($ids) ? [] : $ids;
     }
 
     /**
@@ -72,7 +101,7 @@ trait ControlaEdicao
 
     public function eAdmin(): bool
     {
-        return static::getResource() === \App\Filament\Resources\EdicaoResource::class;
+        return static::getResource() === EdicaoResource::class;
     }
 
     public function inscreverAction(): Action
@@ -101,15 +130,142 @@ trait ControlaEdicao
                     ->default(StatusInscricao::Confirmado->value)
                     ->required(),
             ])
+            ->modalDescription(fn (): ?string => $this->avisoDoSorteio())
             ->action(function (array $data): void {
                 $this->executar(function () use ($data): void {
                     $atleta = Atleta::query()->findOrFail($data['atleta_id']);
+                    $desfaz = $this->inscricaoDesfazSorteio(StatusInscricao::from($data['status']));
                     app(CicloEdicao::class)->inscrever(
                         $this->getRecord(),
                         $atleta,
                         StatusInscricao::from($data['status']),
                     );
-                    Notification::make()->title('Inscrição atualizada')->success()->send();
+                    Notification::make()
+                        ->title($desfaz ? 'Inscrição feita e sorteio desfeito' : 'Inscrição atualizada')
+                        ->success()
+                        ->send();
+                });
+            });
+    }
+
+    public function cadastrarAtletaAction(): Action
+    {
+        return Action::make('cadastrarAtleta')
+            ->label('Cadastrar atleta')
+            ->visible(fn (): bool => $this->podeAlterarInscricoes())
+            ->schema([
+                TextInput::make('nome')->label('Nome')->required()->maxLength(120),
+                TextInput::make('apelido')->label('Apelido')->maxLength(60),
+                TextInput::make('telefone')->label('Telefone')->tel()->maxLength(30),
+                Select::make('status')
+                    ->label('Presença')
+                    ->options([
+                        StatusInscricao::Confirmado->value => 'Confirmado',
+                        StatusInscricao::Ausente->value => 'Ausente',
+                    ])
+                    ->default(StatusInscricao::Confirmado->value)
+                    ->required(),
+            ])
+            ->modalDescription(fn (): ?string => $this->avisoDoSorteio())
+            ->action(function (array $data): void {
+                $this->executar(function () use ($data): void {
+                    $desfaz = $this->inscricaoDesfazSorteio(StatusInscricao::from($data['status']));
+                    app(CicloEdicao::class)->cadastrarEInscrever(
+                        $this->getRecord(),
+                        $data,
+                        StatusInscricao::from($data['status']),
+                    );
+                    Notification::make()
+                        ->title($desfaz ? 'Atleta inscrito e sorteio desfeito' : 'Atleta cadastrado e inscrito')
+                        ->success()
+                        ->send();
+                });
+            });
+    }
+
+    public function presencaAction(): Action
+    {
+        return Action::make('presenca')
+            ->label('Presença')
+            ->visible(fn (): bool => $this->podeAlterarInscricoes())
+            ->fillForm(function (array $arguments): array {
+                $inscricao = $this->inscricaoDaAcao($arguments);
+
+                return [
+                    'status' => $inscricao?->status->value ?? StatusInscricao::Confirmado->value,
+                ];
+            })
+            ->schema([
+                Select::make('status')
+                    ->label('Presença')
+                    ->options([
+                        StatusInscricao::Confirmado->value => 'Confirmado',
+                        StatusInscricao::Ausente->value => 'Ausente',
+                    ])
+                    ->required(),
+            ])
+            ->action(function (array $data, array $arguments): void {
+                $this->executar(function () use ($data, $arguments): void {
+                    $inscricao = $this->inscricaoDaAcao($arguments);
+
+                    if ($inscricao === null) {
+                        throw new RegraDeJogo('Inscrição não encontrada nesta edição.');
+                    }
+
+                    app(CicloEdicao::class)->inscrever(
+                        $this->getRecord(),
+                        $inscricao->atleta,
+                        StatusInscricao::from($data['status']),
+                    );
+                    Notification::make()->title('Presença atualizada')->success()->send();
+                });
+            });
+    }
+
+    public function removerInscricaoAction(): Action
+    {
+        return Action::make('removerInscricao')
+            ->label('Remover')
+            ->color('danger')
+            ->visible(fn (): bool => $this->podeAlterarInscricoes())
+            ->requiresConfirmation()
+            ->modalHeading('Remover inscrição')
+            ->modalDescription('O atleta sai desta edição. O cadastro dele continua no sistema.')
+            ->action(function (array $arguments): void {
+                $this->executar(function () use ($arguments): void {
+                    $inscricao = $this->inscricaoDaAcao($arguments);
+
+                    if ($inscricao === null) {
+                        throw new RegraDeJogo('Inscrição não encontrada nesta edição.');
+                    }
+
+                    app(CicloEdicao::class)->removerInscricao($this->getRecord(), $inscricao);
+                    $this->inscricoesSelecionadas = array_values(array_filter(
+                        $this->inscricoesSelecionadas,
+                        fn ($id): bool => (int) $id !== $inscricao->id,
+                    ));
+                    Notification::make()->title('Inscrição removida')->success()->send();
+                });
+            });
+    }
+
+    public function removerSelecionadasAction(): Action
+    {
+        return Action::make('removerSelecionadas')
+            ->label('Remover selecionados')
+            ->color('danger')
+            ->visible(fn (): bool => $this->podeAlterarInscricoes())
+            ->requiresConfirmation()
+            ->modalHeading('Remover inscrições')
+            ->modalDescription('Os atletas selecionados saem desta edição. O cadastro deles continua no sistema.')
+            ->action(function (): void {
+                $this->executar(function (): void {
+                    app(CicloEdicao::class)->removerInscricoes(
+                        $this->getRecord(),
+                        array_map('intval', $this->inscricoesSelecionadas),
+                    );
+                    $this->inscricoesSelecionadas = [];
+                    Notification::make()->title('Inscrições removidas')->success()->send();
                 });
             });
     }
@@ -119,17 +275,43 @@ trait ControlaEdicao
         return Action::make('sortear')
             ->label('Gerar sorteio')
             ->visible(fn (): bool => $this->eAdmin() && in_array($this->getRecord()->status, [
+                StatusEdicao::Rascunho,
+                StatusEdicao::InscricoesAbertas,
                 StatusEdicao::InscricoesFechadas,
                 StatusEdicao::GruposDefinidos,
                 StatusEdicao::FaseGrupos,
             ], true))
             ->requiresConfirmation()
-            ->modalDescription('O sorteio usa os potes do ranking. Se já houver grupos sem placar, eles são refeitos.')
+            ->modalDescription(function (): string {
+                if (in_array($this->getRecord()->status, [StatusEdicao::Rascunho, StatusEdicao::InscricoesAbertas], true)) {
+                    return 'As inscrições fecham e o sorteio usa os potes do ranking.';
+                }
+
+                return 'O sorteio usa os potes do ranking. Se já houver grupos sem placar, eles são refeitos.';
+            })
             ->action(function (): void {
                 $this->executar(function (): void {
                     app(CicloEdicao::class)->sortear($this->getRecord());
                     Notification::make()->title('Grupos sorteados')->success()->send();
                     $this->aba = 'grupos';
+                });
+            });
+    }
+
+    public function desfazerSorteioAction(): Action
+    {
+        return Action::make('desfazerSorteio')
+            ->label('Desfazer sorteio')
+            ->color('danger')
+            ->visible(fn (): bool => $this->eAdmin() && app(CicloEdicao::class)->podeDesfazerSorteio($this->getRecord()))
+            ->requiresConfirmation()
+            ->modalHeading('Desfazer sorteio')
+            ->modalDescription('Os grupos somem. As inscrições ficam. Depois é preciso gerar o sorteio de novo.')
+            ->action(function (): void {
+                $this->executar(function (): void {
+                    app(CicloEdicao::class)->desfazerSorteio($this->getRecord());
+                    Notification::make()->title('Sorteio desfeito')->success()->send();
+                    $this->aba = 'inscricoes';
                 });
             });
     }
@@ -203,6 +385,7 @@ trait ControlaEdicao
         return Action::make('sumula')
             ->label('Súmula')
             ->modalHeading('Súmula')
+            ->modalWidth(Width::FiveExtraLarge)
             ->modalSubmitActionLabel('Gravar')
             ->fillForm(function (array $arguments): array {
                 $partida = $this->partidaDaSumula($arguments);
@@ -213,7 +396,6 @@ trait ControlaEdicao
                 $dados = [
                     'wo' => $partida->status->value === 'wo',
                     'vencedor_id' => $partida->vencedor_id,
-                    'mesa' => $partida->mesa,
                 ];
 
                 foreach ($partida->sets as $set) {
@@ -246,9 +428,8 @@ trait ControlaEdicao
                             $partida->atleta_a_id => $nomeA,
                             $partida->atleta_b_id => $nomeB,
                         ]))
-                        ->visible(fn ($get): bool => (bool) $get('wo'))
-                        ->required(fn ($get): bool => (bool) $get('wo')),
-                    TextInput::make('mesa')->label('Mesa')->maxLength(40),
+                        ->visible(fn (Get $get): bool => (bool) $get('wo'))
+                        ->required(fn (Get $get): bool => (bool) $get('wo')),
                 ];
 
                 if ($apagaChave) {
@@ -257,10 +438,21 @@ trait ControlaEdicao
                         ->helperText('Reeditar um jogo de grupo apaga a chave.');
                 }
 
+                $sets = [];
+
                 for ($numero = 1; $numero <= 5; $numero++) {
-                    $campos[] = TextInput::make('s'.$numero.'a')->label("Set {$numero} — {$nomeA}")->numeric()->minValue(0);
-                    $campos[] = TextInput::make('s'.$numero.'b')->label("Set {$numero} — {$nomeB}")->numeric()->minValue(0);
+                    $sets[] = Section::make("Set {$numero}")
+                        ->compact()
+                        ->columns(2)
+                        ->schema([
+                            TextInput::make('s'.$numero.'a')->label($nomeA)->numeric()->minValue(0),
+                            TextInput::make('s'.$numero.'b')->label($nomeB)->numeric()->minValue(0),
+                        ]);
                 }
+
+                $campos[] = Grid::make(['default' => 1, 'lg' => 2])
+                    ->schema($sets)
+                    ->visible(fn (Get $get): bool => ! $get('wo'));
 
                 return $campos;
             })
@@ -307,7 +499,6 @@ trait ControlaEdicao
                     app(CicloEdicao::class)->lancarSumula(Auth::user(), $partida, [
                         'wo' => $wo,
                         'vencedor_id' => $data['vencedor_id'] ?? null,
-                        'mesa' => $data['mesa'] ?? null,
                         'sets' => $sets,
                     ], (bool) ($data['apagar_chave'] ?? false));
                     Notification::make()->title('Súmula gravada')->success()->send();
@@ -336,6 +527,21 @@ trait ControlaEdicao
             ->action(fn () => $this->executar(function (): void {
                 app(CicloEdicao::class)->fecharInscricoes($this->getRecord());
                 Notification::make()->title('Inscrições fechadas')->success()->send();
+            }));
+    }
+
+    public function reabrirInscricoesAction(): Action
+    {
+        return Action::make('reabrirInscricoes')
+            ->label('Reabrir inscrições')
+            ->visible(fn (): bool => $this->eAdmin()
+                && $this->getRecord()->status === StatusEdicao::InscricoesFechadas
+                && ! $this->getRecord()->grupos()->exists())
+            ->requiresConfirmation()
+            ->modalDescription('A categoria sai e as inscrições voltam a ficar abertas.')
+            ->action(fn () => $this->executar(function (): void {
+                app(CicloEdicao::class)->reabrirInscricoes($this->getRecord());
+                Notification::make()->title('Inscrições reabertas')->success()->send();
             }));
     }
 
@@ -426,6 +632,7 @@ trait ControlaEdicao
         return [
             $this->abrirInscricoesAction(),
             $this->fecharInscricoesAction(),
+            $this->reabrirInscricoesAction(),
             $this->encerrarAction(),
             $this->reabrirAction(),
             $this->cancelarAction(),
@@ -451,6 +658,45 @@ trait ControlaEdicao
         return $opcoes;
     }
 
+    private function avisoDoSorteio(): ?string
+    {
+        if (! app(CicloEdicao::class)->podeDesfazerSorteio($this->getRecord())) {
+            return null;
+        }
+
+        return 'Inscrever um confirmado desfaz o sorteio atual. Depois gere os grupos de novo.';
+    }
+
+    private function inscricaoDesfazSorteio(StatusInscricao $status): bool
+    {
+        return $status === StatusInscricao::Confirmado
+            && app(CicloEdicao::class)->podeDesfazerSorteio($this->getRecord());
+    }
+
+    private function podeAlterarInscricoes(): bool
+    {
+        return $this->eAdmin() && ! in_array($this->getRecord()->status, [
+            StatusEdicao::MataMata,
+            StatusEdicao::Encerrada,
+            StatusEdicao::Cancelada,
+        ], true);
+    }
+
+    private function inscricaoDaAcao(array $arguments): ?Inscricao
+    {
+        $id = $arguments['inscricao'] ?? null;
+
+        if (! $id) {
+            return null;
+        }
+
+        return Inscricao::query()
+            ->with('atleta')
+            ->where('edicao_id', $this->getRecord()->id)
+            ->whereKey($id)
+            ->first();
+    }
+
     private function partidaDaSumula(array $arguments): ?Partida
     {
         $id = $arguments['partida'] ?? null;
@@ -466,7 +712,7 @@ trait ControlaEdicao
     {
         $usuario = Auth::user();
 
-        if (! $usuario instanceof \App\Models\Usuario) {
+        if (! $usuario instanceof Usuario) {
             return false;
         }
 

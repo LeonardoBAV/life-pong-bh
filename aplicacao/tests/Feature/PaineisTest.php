@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Enums\StatusInscricao;
+use App\Models\Atleta;
 use App\Models\Usuario;
 use App\Services\CicloEdicao;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -48,12 +50,19 @@ class PaineisTest extends TestCase
             'local' => 'Life Pong',
         ]);
 
+        $atleta = Atleta::query()->create(['nome' => 'Lia Prado', 'apelido' => 'Lia', 'ativo' => true]);
+        app(CicloEdicao::class)->abrirInscricoes($edicao);
+        app(CicloEdicao::class)->inscrever($edicao->fresh(), $atleta, StatusInscricao::Confirmado);
+
         $this->actingAs($admin)
             ->get('/admin/edicoes/'.$edicao->id)
             ->assertOk()
             ->assertSee('Inscrições')
             ->assertSee('Grupos')
-            ->assertSee('Draw');
+            ->assertSee('Draw')
+            ->assertSee('Cadastrar atleta')
+            ->assertSee('Lia Prado')
+            ->assertSee('/admin/atletas/'.$atleta->id);
 
         $this->actingAs($admin)->get('/admin/ranking')->assertOk();
         $this->actingAs($admin)->get('/admin/configuracao')->assertOk();
@@ -68,10 +77,63 @@ class PaineisTest extends TestCase
             ->get('/jogador/edicoes/'.$edicao->id)
             ->assertOk()
             ->assertSee('Draw')
-            ->assertDontSee('Gerar sorteio');
+            ->assertSee('Lia Prado')
+            ->assertSee('/jogador/atletas/'.$atleta->id)
+            ->assertDontSee('Gerar sorteio')
+            ->assertDontSee('Desfazer sorteio')
+            ->assertDontSee('Cadastrar atleta')
+            ->assertDontSee('Remover selecionados');
+
+        $this->actingAs($jogador)
+            ->get('/jogador/atletas/'.$atleta->id)
+            ->assertOk()
+            ->assertSee('Lia Prado');
 
         $this->actingAs($jogador)->get('/jogador/ranking')->assertOk();
         $this->actingAs($jogador)->get('/jogador/historico')->assertOk()->assertSee('ligado a um atleta');
+    }
+
+    public function test_painel_mostra_horario_da_inscricao(): void
+    {
+        $this->travelTo('2026-12-18 11:17:00');
+
+        $admin = Usuario::query()->where('email', 'admin@lifepongbh.test')->firstOrFail();
+        $edicao = app(CicloEdicao::class)->criar([
+            'data' => '2026-12-18',
+            'max_jogadores' => 16,
+            'local' => 'Life Pong',
+        ]);
+
+        $primeiro = Atleta::query()->create(['nome' => 'Lia Prado', 'apelido' => 'Lia', 'ativo' => true]);
+        $segundo = Atleta::query()->create(['nome' => 'Ana Lima', 'apelido' => 'Ana', 'ativo' => true]);
+        app(CicloEdicao::class)->abrirInscricoes($edicao);
+        app(CicloEdicao::class)->inscrever($edicao->fresh(), $primeiro, StatusInscricao::Confirmado);
+
+        $this->travelTo('2026-12-18 11:42:00');
+        app(CicloEdicao::class)->inscrever($edicao->fresh(), $segundo, StatusInscricao::Confirmado);
+
+        $this->actingAs($admin)
+            ->get('/admin/edicoes/'.$edicao->id)
+            ->assertOk()
+            ->assertSee('Inscrito às')
+            ->assertDontSee('<th>Apelido</th>', false)
+            ->assertDontSee('18/12/2026 11:17')
+            ->assertDontSee('18/12/2026 11:42')
+            ->assertSeeInOrder(['Inscrito às', 'Atleta', '11:17', 'Lia Prado', '11:42', 'Ana Lima']);
+
+        $jogador = Usuario::factory()->create();
+        auth()->logout();
+        $this->flushSession();
+
+        $this->actingAs($jogador)
+            ->get('/jogador/edicoes/'.$edicao->id)
+            ->assertOk()
+            ->assertSee('Inscrito às')
+            ->assertDontSee('<th>Apelido</th>', false)
+            ->assertSee('11:17')
+            ->assertSee('11:42')
+            ->assertDontSee('18/12/2026 11:17')
+            ->assertDontSee('18/12/2026 11:42');
     }
 
     public function test_visitante_vai_para_o_login(): void

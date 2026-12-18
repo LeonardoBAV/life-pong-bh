@@ -118,6 +118,24 @@ class CicloEdicao
         });
     }
 
+    public function reabrirInscricoes(Edicao $edicao): Edicao
+    {
+        return DB::transaction(function () use ($edicao): Edicao {
+            $this->exigir($edicao, [StatusEdicao::InscricoesFechadas]);
+
+            if ($edicao->grupos()->exists()) {
+                throw new RegraDeJogo('Desfaça o sorteio antes de reabrir as inscrições.');
+            }
+
+            $edicao->update([
+                'status' => StatusEdicao::InscricoesAbertas,
+                'categoria' => null,
+            ]);
+
+            return $edicao->refresh();
+        });
+    }
+
     public function inscrever(Edicao $edicao, Atleta $atleta, StatusInscricao $status): Inscricao
     {
         return DB::transaction(function () use ($edicao, $atleta, $status): Inscricao {
@@ -135,11 +153,11 @@ class CicloEdicao
             }
 
             if ($edicao->grupos()->exists() && $status === StatusInscricao::Confirmado && $existente?->status !== StatusInscricao::Confirmado) {
-                throw new RegraDeJogo('Para confirmar de novo, refaça o sorteio.');
-            }
+                if ($this->temPlacarGrupo($edicao)) {
+                    throw new RegraDeJogo('Já existe placar. Não dá para alterar a inscrição.');
+                }
 
-            if ($edicao->grupos()->exists() && $existente === null) {
-                throw new RegraDeJogo('Os grupos já foram sorteados.');
+                $this->desfazerGruposSemPlacar($edicao);
             }
 
             if ($status === StatusInscricao::Confirmado && $existente?->status !== StatusInscricao::Confirmado) {
@@ -158,6 +176,88 @@ class CicloEdicao
             }
 
             return $inscricao;
+        });
+    }
+
+    /**
+     * @param  array{nome: string, apelido?: string|null, telefone?: string|null}  $dados
+     */
+    public function cadastrarEInscrever(Edicao $edicao, array $dados, StatusInscricao $status): Inscricao
+    {
+        return DB::transaction(function () use ($edicao, $dados, $status): Inscricao {
+            $nome = trim($dados['nome']);
+
+            if ($nome === '') {
+                throw new RegraDeJogo('Informe o nome do atleta.');
+            }
+
+            $atleta = Atleta::query()->create([
+                'nome' => $nome,
+                'apelido' => filled($dados['apelido'] ?? null) ? trim((string) $dados['apelido']) : null,
+                'telefone' => filled($dados['telefone'] ?? null) ? trim((string) $dados['telefone']) : null,
+                'ativo' => true,
+            ]);
+
+            return $this->inscrever($edicao, $atleta, $status);
+        });
+    }
+
+    /**
+     * @param  list<int>  $inscricaoIds
+     */
+    public function removerInscricoes(Edicao $edicao, array $inscricaoIds): void
+    {
+        $ids = array_values(array_unique(array_map('intval', $inscricaoIds)));
+
+        if ($ids === []) {
+            throw new RegraDeJogo('Selecione ao menos uma inscrição.');
+        }
+
+        DB::transaction(function () use ($edicao, $ids): void {
+            foreach ($ids as $id) {
+                $inscricao = Inscricao::query()
+                    ->where('edicao_id', $edicao->id)
+                    ->whereKey($id)
+                    ->first();
+
+                if ($inscricao === null) {
+                    throw new RegraDeJogo('Inscrição não encontrada nesta edição.');
+                }
+
+                $this->removerInscricao($edicao->fresh(), $inscricao);
+            }
+        });
+    }
+
+    public function removerInscricao(Edicao $edicao, Inscricao $inscricao): void
+    {
+        DB::transaction(function () use ($edicao, $inscricao): void {
+            if ($inscricao->edicao_id !== $edicao->id) {
+                throw new RegraDeJogo('Inscrição não encontrada nesta edição.');
+            }
+
+            if (in_array($edicao->status, [StatusEdicao::Encerrada, StatusEdicao::Cancelada, StatusEdicao::MataMata], true)) {
+                throw new RegraDeJogo('Não dá para alterar a inscrição nesta fase.');
+            }
+
+            $atleta = $inscricao->atleta()->firstOrFail();
+            $temResultado = $edicao->partidas()
+                ->whereNotNull('vencedor_id')
+                ->where(function ($query) use ($atleta): void {
+                    $query->where('atleta_a_id', $atleta->id)->orWhere('atleta_b_id', $atleta->id);
+                })
+                ->exists();
+
+            if ($temResultado) {
+                throw new RegraDeJogo('Este atleta já tem resultado nesta edição. Marque como ausente.');
+            }
+
+            if ($inscricao->status === StatusInscricao::Confirmado) {
+                $inscricao->update(['status' => StatusInscricao::Ausente]);
+                $this->tratarAusencia($edicao->fresh(), $atleta);
+            }
+
+            $inscricao->delete();
         });
     }
 
@@ -201,9 +301,43 @@ class CicloEdicao
         });
     }
 
+    public function podeDesfazerSorteio(Edicao $edicao): bool
+    {
+        return in_array($edicao->status, [
+            StatusEdicao::InscricoesFechadas,
+            StatusEdicao::GruposDefinidos,
+            StatusEdicao::FaseGrupos,
+        ], true)
+            && $edicao->grupos()->exists()
+            && ! $this->temPlacarGrupo($edicao);
+    }
+
+    public function desfazerSorteio(Edicao $edicao): Edicao
+    {
+        return DB::transaction(function () use ($edicao): Edicao {
+            if (! $this->podeDesfazerSorteio($edicao)) {
+                throw new RegraDeJogo('Não dá para desfazer o sorteio nesta fase.');
+            }
+
+            $this->desfazerGruposSemPlacar($edicao);
+
+            return $edicao->refresh();
+        });
+    }
+
     public function sortear(Edicao $edicao, ?int $semente = null): Edicao
     {
         return DB::transaction(function () use ($edicao, $semente): Edicao {
+            $edicao = $edicao->fresh() ?? $edicao;
+
+            if ($edicao->status === StatusEdicao::Rascunho) {
+                $edicao = $this->abrirInscricoes($edicao);
+            }
+
+            if ($edicao->status === StatusEdicao::InscricoesAbertas) {
+                $edicao = $this->fecharInscricoes($edicao);
+            }
+
             if (! in_array($edicao->status, [StatusEdicao::InscricoesFechadas, StatusEdicao::GruposDefinidos, StatusEdicao::FaseGrupos], true)) {
                 throw new RegraDeJogo('Feche as inscrições antes de sortear.');
             }
@@ -619,6 +753,15 @@ class CicloEdicao
             ->where('fase', FasePartida::Grupos)
             ->whereNotNull('vencedor_id')
             ->exists();
+    }
+
+    private function desfazerGruposSemPlacar(Edicao $edicao): void
+    {
+        $this->limparGrupos($edicao);
+
+        if (in_array($edicao->status, [StatusEdicao::GruposDefinidos, StatusEdicao::FaseGrupos], true)) {
+            $edicao->update(['status' => StatusEdicao::InscricoesFechadas]);
+        }
     }
 
     private function limparGrupos(Edicao $edicao): void
