@@ -354,6 +354,17 @@ trait ControlaEdicao
             });
     }
 
+    public function gerarPdfAction(): Action
+    {
+        return Action::make('gerarPdf')
+            ->label('Gerar PDF')
+            ->url(fn (): string => route('filament.admin.edicoes.sumulas', ['edicao' => $this->getRecord()]))
+            ->openUrlInNewTab()
+            ->visible(fn (): bool => $this->eAdmin()
+                && $this->getRecord()->status === StatusEdicao::GruposDefinidos
+                && $this->getRecord()->partidas()->where('fase', FasePartida::Grupos)->exists());
+    }
+
     public function iniciarGruposAction(): Action
     {
         return Action::make('iniciarGrupos')

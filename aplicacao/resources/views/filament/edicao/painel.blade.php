@@ -98,7 +98,7 @@
 
         @if ($aba === 'grupos')
             @if ($painel['admin'])
-                <div class="lp-acoes">{!! $this->acoesVisiveis('sortear', 'desfazerSorteio', 'confirmarGrupos', 'iniciarGrupos', 'trocar') !!}</div>
+                <div class="lp-acoes">{!! $this->acoesVisiveis('sortear', 'desfazerSorteio', 'confirmarGrupos', 'iniciarGrupos', 'trocar', 'gerarPdf') !!}</div>
             @endif
 
             @if ($painel['grupos'] === [])

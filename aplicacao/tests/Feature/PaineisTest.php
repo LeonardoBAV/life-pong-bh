@@ -36,7 +36,9 @@ class PaineisTest extends TestCase
         $this->get('/')
             ->assertOk()
             ->assertSee('Painel do admin')
-            ->assertSee('Painel do jogador');
+            ->assertSee('Painel do jogador')
+            ->assertSee('Ranking')
+            ->assertSee('Eventos');
     }
 
     public function test_admin_entra_e_jogador_nao_entra_no_painel_admin(): void
