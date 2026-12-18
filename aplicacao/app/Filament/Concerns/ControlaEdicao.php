@@ -104,6 +104,30 @@ trait ControlaEdicao
         return static::getResource() === EdicaoResource::class;
     }
 
+    public function destacaBotaoSumula(?int $atletaAId, ?int $atletaBId): bool
+    {
+        if ($this->eAdmin()) {
+            return false;
+        }
+
+        $usuario = Auth::user();
+
+        if (! $usuario instanceof Usuario) {
+            return false;
+        }
+
+        $usuario->loadMissing('atleta');
+
+        return app(AutorizacaoSumula::class)->podeLancar(
+            logado: true,
+            admin: false,
+            atletaDoUsuario: $usuario->atleta?->id,
+            atletaA: $atletaAId,
+            atletaB: $atletaBId,
+            edicaoEncerrada: $this->getRecord()->status === StatusEdicao::Encerrada,
+        );
+    }
+
     public function inscreverAction(): Action
     {
         return Action::make('inscrever')

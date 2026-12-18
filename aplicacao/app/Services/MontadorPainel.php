@@ -105,6 +105,8 @@ class MontadorPainel
             ])->values()->all(),
             'jogos' => $grupo->partidas->map(fn (Partida $partida): array => [
                 'id' => $partida->id,
+                'atletaAId' => $partida->atleta_a_id,
+                'atletaBId' => $partida->atleta_b_id,
                 'nomeA' => $partida->atletaA?->nomeExibicao(),
                 'nomeB' => $partida->atletaB?->nomeExibicao(),
                 'placar' => $this->placar($partida),
@@ -205,6 +207,8 @@ class MontadorPainel
                 'jogos' => $jogos->sortBy('slot')->map(function (Partida $partida) use ($origens): array {
                     return [
                         'id' => $partida->id,
+                        'atletaAId' => $partida->atleta_a_id,
+                        'atletaBId' => $partida->atleta_b_id,
                         'bye' => $partida->status === StatusPartida::Bye,
                         'linhas' => [
                             $this->linhaPartida($partida, 'a', $origens),

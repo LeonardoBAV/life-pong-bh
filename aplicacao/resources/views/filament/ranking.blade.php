@@ -118,16 +118,16 @@
     </div>
 
     <style>
-        .lp-ranking { display: grid; gap: .85rem; }
-        .lp-nota, .lp-dica { margin: 0; color: light-dark(#57534e, #d6d3d1); }
+        .lp-ranking { display: grid; gap: .85rem; color: var(--lp-texto); }
+        .lp-nota, .lp-dica { margin: 0; color: var(--lp-texto-suave); }
         .lp-dica { font-size: .92rem; }
         .lp-vazio { margin: 0; }
         .lp-ranking-quadro {
             overflow: hidden;
-            border: 1px solid light-dark(#e7e5e4, #44403c);
+            border: 1px solid var(--lp-linha);
             border-radius: 1rem;
-            background: light-dark(#fff, #1c1917);
-            box-shadow: 0 18px 40px rgb(28 25 23 / .06);
+            background: var(--lp-superficie);
+            box-shadow: 0 18px 40px rgb(0 0 0 / .08);
         }
         .lp-ranking-cabeca, .lp-ranking-item summary {
             display: grid;
@@ -140,12 +140,12 @@
             font-size: .74rem;
             letter-spacing: .08em;
             text-transform: uppercase;
-            color: light-dark(#78716c, #a8a29e);
-            background: light-dark(#fafaf9, #292524);
-            border-bottom: 1px solid light-dark(#e7e5e4, #44403c);
+            color: var(--lp-texto-suave);
+            background: var(--lp-superficie-2);
+            border-bottom: 1px solid var(--lp-linha);
         }
         .lp-ranking-cabeca span:nth-child(3) { text-align: right; }
-        .lp-ranking-item { border-bottom: 1px solid light-dark(#e7e5e4, #44403c); }
+        .lp-ranking-item { border-bottom: 1px solid var(--lp-linha); }
         .lp-ranking-item:last-child { border-bottom: 0; }
         .lp-ranking-item summary {
             padding: .95rem 1.1rem;
@@ -153,18 +153,18 @@
             list-style: none;
         }
         .lp-ranking-item summary::-webkit-details-marker { display: none; }
-        .lp-ranking-item summary:hover { background: light-dark(#fff7ed, #292524); }
-        .lp-ranking-item.ouro { background: linear-gradient(90deg, light-dark(#fffbeb, #422006), light-dark(#fff, #1c1917) 42%); }
-        .lp-ranking-item.prata { background: linear-gradient(90deg, light-dark(#f8fafc, #1e293b), light-dark(#fff, #1c1917) 42%); }
-        .lp-ranking-item.bronze { background: linear-gradient(90deg, light-dark(#fff7ed, #431407), light-dark(#fff, #1c1917) 42%); }
-        .lp-ranking-item.ouro summary:hover { background: light-dark(#fef3c7, #451a03); }
-        .lp-ranking-item.prata summary:hover { background: light-dark(#e2e8f0, #334155); }
-        .lp-ranking-item.bronze summary:hover { background: light-dark(#ffedd5, #7c2d12); }
+        .lp-ranking-item summary:hover { background: var(--lp-hover); }
+        .lp-ranking-item.ouro { background: linear-gradient(90deg, var(--lp-destaque-fundo), var(--lp-superficie) 42%); }
+        .lp-ranking-item.prata { background: linear-gradient(90deg, var(--lp-info-fundo), var(--lp-superficie) 42%); }
+        .lp-ranking-item.bronze { background: linear-gradient(90deg, var(--lp-alerta-fundo), var(--lp-superficie) 42%); }
+        .lp-ranking-item.ouro summary:hover { background: var(--lp-destaque-fundo); }
+        .lp-ranking-item.prata summary:hover { background: var(--lp-info-fundo); }
+        .lp-ranking-item.bronze summary:hover { background: var(--lp-alerta-fundo); }
         .lp-posicao { display: flex; justify-content: center; }
         .lp-medalha { width: 2.35rem; height: 2.35rem; filter: drop-shadow(0 4px 8px rgb(0 0 0 / .16)); }
-        .lp-ranking-item.ouro .lp-medalha { color: #d97706; }
-        .lp-ranking-item.prata .lp-medalha { color: #64748b; }
-        .lp-ranking-item.bronze .lp-medalha { color: #c2410c; }
+        .lp-ranking-item.ouro .lp-medalha { color: var(--lp-verde); }
+        .lp-ranking-item.prata .lp-medalha { color: var(--lp-ciano); }
+        .lp-ranking-item.bronze .lp-medalha { color: var(--lp-magenta); }
         .lp-numero {
             display: inline-flex;
             align-items: center;
@@ -173,17 +173,17 @@
             height: 2.1rem;
             border-radius: 999px;
             font-weight: 700;
-            background: light-dark(#f5f5f4, #44403c);
-            color: light-dark(#44403c, #e7e5e4);
+            background: var(--lp-superficie-2);
+            color: var(--lp-texto);
         }
         .lp-atleta { display: grid; gap: .12rem; min-width: 0; }
         .lp-atleta strong { font-size: 1.02rem; }
-        .lp-atleta small, .lp-pontos small, .lp-edicao-info small { color: light-dark(#78716c, #a8a29e); }
+        .lp-atleta small, .lp-pontos small, .lp-edicao-info small { color: var(--lp-texto-suave); }
         .lp-pontos { display: grid; justify-items: end; line-height: 1; }
         .lp-pontos strong { font-size: 1.35rem; font-variant-numeric: tabular-nums; }
-        .lp-ranking-item.ouro .lp-pontos strong { color: #b45309; }
-        .lp-ranking-item.prata .lp-pontos strong { color: light-dark(#334155, #cbd5e1); }
-        .lp-ranking-item.bronze .lp-pontos strong { color: #c2410c; }
+        .lp-ranking-item.ouro .lp-pontos strong { color: var(--lp-destaque-texto); }
+        .lp-ranking-item.prata .lp-pontos strong { color: var(--lp-info-texto); }
+        .lp-ranking-item.bronze .lp-pontos strong { color: var(--lp-alerta-texto); }
         .lp-seta {
             width: .55rem;
             height: .55rem;
@@ -203,7 +203,7 @@
             font-size: .82rem;
             letter-spacing: .04em;
             text-transform: uppercase;
-            color: light-dark(#78716c, #a8a29e);
+            color: var(--lp-texto-suave);
         }
         .lp-ranking-detalhe ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .45rem; }
         .lp-edicao {
@@ -213,13 +213,13 @@
             align-items: center;
             padding: .7rem .8rem;
             border-radius: .75rem;
-            border: 1px solid light-dark(#e7e5e4, #44403c);
-            background: light-dark(#fafaf9, #292524);
+            border: 1px solid var(--lp-linha);
+            background: var(--lp-superficie-2);
         }
         .lp-edicao.soma {
-            border-color: light-dark(#fdba74, #9a3412);
-            background: light-dark(#fff7ed, #431407);
-            box-shadow: inset 3px 0 0 #f97316;
+            border-color: var(--lp-verde);
+            background: var(--lp-destaque-fundo);
+            box-shadow: inset 3px 0 0 var(--lp-verde);
         }
         .lp-edicao.fora, .lp-edicao.expirada { opacity: .72; }
         .lp-selo {
@@ -229,15 +229,15 @@
             padding: .18rem .5rem;
             font-size: .75rem;
             font-weight: 700;
-            background: light-dark(#e7e5e4, #44403c);
+            background: var(--lp-linha);
         }
         .lp-edicao.soma .lp-selo {
-            background: light-dark(#ffedd5, #9a3412);
-            color: light-dark(#9a3412, #ffedd5);
+            background: var(--lp-destaque-fundo);
+            color: var(--lp-destaque-texto);
         }
         .lp-edicao-info { display: grid; gap: .1rem; min-width: 0; }
         .lp-edicao-pontos { font-weight: 750; font-variant-numeric: tabular-nums; }
-        .lp-edicao.soma .lp-edicao-pontos { color: light-dark(#9a3412, #fdba74); }
+        .lp-edicao.soma .lp-edicao-pontos { color: var(--lp-destaque-texto); }
         @media (max-width: 720px) {
             .lp-ranking-cabeca { display: none; }
             .lp-ranking-item summary { grid-template-columns: 3.4rem minmax(0, 1fr) auto 1rem; padding: .85rem .8rem; }

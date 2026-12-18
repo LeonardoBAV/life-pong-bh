@@ -682,6 +682,7 @@ class CicloEdicao
                 'edicao' => $pontuacao->edicao->numero,
                 'data' => $pontuacao->data->toDateString(),
                 'colocacao' => $pontuacao->colocacao->label(),
+                'colocacaoValor' => $pontuacao->colocacao->value,
                 'categoria' => $pontuacao->categoria->label(),
                 'pontos' => $pontuacao->pontos,
                 'expirada' => ! $this->rankingCalc->vigente($pontuacao->data->toDateString(), $hoje, $rachao->ranking_validade_meses),
