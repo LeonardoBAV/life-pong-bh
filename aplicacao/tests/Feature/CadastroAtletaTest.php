@@ -44,56 +44,31 @@ class CadastroAtletaTest extends TestCase
         ]);
     }
 
-    public function test_cadastro_so_com_telefone_cria_usuario_ligado(): void
+    public function test_cadastro_exige_email(): void
+    {
+        $this->expectException(RegraDeJogo::class);
+        $this->expectExceptionMessage('Informe o e-mail do atleta.');
+
+        app(CadastroAtleta::class)->criar([
+            'nome' => 'Caio Dias',
+            'telefone' => '(31) 98888-7777',
+            'password' => 'senha-caio',
+        ]);
+    }
+
+    public function test_cadastro_com_email_e_telefone_cria_usuario_ligado(): void
     {
         $atleta = app(CadastroAtleta::class)->criar([
             'nome' => 'Caio Dias',
+            'email' => 'caio@lifepongbh.test',
             'telefone' => '(31) 98888-7777',
             'password' => 'senha-caio',
         ]);
 
         $this->assertSame('31988887777', $atleta->telefone);
         $this->assertSame('31988887777', $atleta->usuario->telefone);
-        $this->assertNull($atleta->usuario->email);
+        $this->assertSame('caio@lifepongbh.test', $atleta->usuario->email);
         $this->assertNotNull($atleta->usuario_id);
-    }
-
-    public function test_cadastro_com_nome_apelido_e_senha_cria_usuario_sem_contato(): void
-    {
-        $atleta = app(CadastroAtleta::class)->criar([
-            'nome' => 'Rita Souza',
-            'apelido' => 'Rita',
-            'password' => 'senha-rita',
-        ]);
-
-        $this->assertSame('Rita Souza', $atleta->nome);
-        $this->assertSame('Rita', $atleta->apelido);
-        $this->assertNotNull($atleta->usuario_id);
-        $this->assertNull($atleta->usuario->email);
-        $this->assertNull($atleta->usuario->telefone);
-        $this->assertTrue(Hash::check('senha-rita', $atleta->usuario->password));
-        $this->assertDatabaseHas('atletas', [
-            'id' => $atleta->id,
-            'nome' => 'Rita Souza',
-            'apelido' => 'Rita',
-        ]);
-    }
-
-    public function test_dois_atletas_sem_email_e_sem_telefone_podem_ser_cadastrados(): void
-    {
-        $primeiro = app(CadastroAtleta::class)->criar([
-            'nome' => 'Rita Souza',
-            'apelido' => 'Rita',
-            'password' => 'senha-rita',
-        ]);
-        $segundo = app(CadastroAtleta::class)->criar([
-            'nome' => 'Paulo Reis',
-            'apelido' => 'Paulo',
-            'password' => 'senha-paulo',
-        ]);
-
-        $this->assertNotSame($primeiro->usuario_id, $segundo->usuario_id);
-        $this->assertSame(2, Atleta::query()->whereIn('nome', ['Rita Souza', 'Paulo Reis'])->count());
     }
 
     public function test_atleta_nao_grava_sem_usuario(): void
@@ -117,6 +92,7 @@ class CadastroAtletaTest extends TestCase
 
         $inscricao = $ciclo->cadastrarEInscrever($edicao, [
             'nome' => 'Lia Prado',
+            'email' => 'lia@lifepongbh.test',
             'telefone' => '31977776666',
             'password' => 'senha-lia',
         ], StatusInscricao::Confirmado);
@@ -124,6 +100,7 @@ class CadastroAtletaTest extends TestCase
         $this->assertSame('Lia Prado', $inscricao->atleta->nome);
         $this->assertNotNull($inscricao->atleta->usuario_id);
         $this->assertSame('31977776666', $inscricao->atleta->usuario->telefone);
+        $this->assertSame('lia@lifepongbh.test', $inscricao->atleta->usuario->email);
     }
 
     public function test_formulario_de_cadastro_mostra_apelido_entre_email_e_telefone(): void
@@ -145,6 +122,7 @@ class CadastroAtletaTest extends TestCase
             ->test(CreateAtleta::class)
             ->fillForm([
                 'nome' => 'Bruno Costa',
+                'email' => 'bruno@lifepongbh.test',
                 'telefone' => '31 96666-5555',
                 'password' => 'senha-bruno',
                 'ativo' => true,
@@ -156,9 +134,10 @@ class CadastroAtletaTest extends TestCase
         $atleta = Atleta::query()->where('nome', 'Bruno Costa')->firstOrFail();
         $this->assertNotNull($atleta->usuario_id);
         $this->assertSame('31966665555', $atleta->usuario->telefone);
+        $this->assertSame('bruno@lifepongbh.test', $atleta->usuario->email);
     }
 
-    public function test_admin_cadastra_atleta_pelo_painel_so_com_nome_apelido_e_senha(): void
+    public function test_admin_nao_cadastra_atleta_pelo_painel_sem_email(): void
     {
         $admin = Usuario::query()->where('email', 'admin@lifepongbh.com')->firstOrFail();
         Filament::setCurrentPanel('admin');
@@ -172,16 +151,10 @@ class CadastroAtletaTest extends TestCase
                 'ativo' => true,
             ])
             ->call('create')
-            ->assertHasNoFormErrors()
-            ->assertNotified();
-
-        $atleta = Atleta::query()->where('nome', 'Bruno Costa')->firstOrFail();
-        $this->assertSame('Bruno', $atleta->apelido);
-        $this->assertNull($atleta->usuario->email);
-        $this->assertNull($atleta->usuario->telefone);
+            ->assertHasFormErrors(['email']);
     }
 
-    public function test_admin_cadastra_atleta_no_evento_so_com_nome_apelido_e_senha(): void
+    public function test_admin_cadastra_atleta_no_evento_com_email(): void
     {
         $admin = Usuario::query()->where('email', 'admin@lifepongbh.com')->firstOrFail();
         $ciclo = app(CicloEdicao::class);
@@ -195,6 +168,7 @@ class CadastroAtletaTest extends TestCase
             ->test(ViewEdicao::class, ['record' => $edicao->id])
             ->callAction('cadastrarAtleta', [
                 'nome' => 'Lia Prado',
+                'email' => 'lia-evento@lifepongbh.test',
                 'apelido' => 'Lia',
                 'password' => 'senha-lia',
                 'status' => StatusInscricao::Confirmado->value,
@@ -204,7 +178,7 @@ class CadastroAtletaTest extends TestCase
 
         $atleta = Atleta::query()->where('nome', 'Lia Prado')->firstOrFail();
         $this->assertSame('Lia', $atleta->apelido);
-        $this->assertNull($atleta->usuario->email);
+        $this->assertSame('lia-evento@lifepongbh.test', $atleta->usuario->email);
         $this->assertSame(1, $edicao->inscricoes()->where('atleta_id', $atleta->id)->count());
     }
 }

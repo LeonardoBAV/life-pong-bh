@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
 class CadastroAtleta
 {
     /**
-     * @param  array{nome: string, apelido?: string|null, email?: string|null, telefone?: string|null, password?: string|null, ativo?: bool}  $dados
+     * @param  array{nome: string, email: string, apelido?: string|null, telefone?: string|null, password?: string|null, ativo?: bool}  $dados
      */
     public function criar(array $dados): Atleta
     {
@@ -33,7 +33,7 @@ class CadastroAtleta
 
             if ($usuario) {
                 $this->garantirIdentificadoresLivres($email, $telefone, $usuario->id);
-                $this->preencherUsuario($usuario, $nome, $email ?? $usuario->email, $telefone ?? $usuario->telefone, $senha);
+                $this->preencherUsuario($usuario, $nome, $email, $telefone ?? $usuario->telefone, $senha);
             } else {
                 $this->garantirIdentificadoresLivres($email, $telefone);
                 $usuario = Usuario::query()->create([
@@ -56,7 +56,7 @@ class CadastroAtleta
     }
 
     /**
-     * @param  array{nome: string, apelido?: string|null, email?: string|null, telefone?: string|null, password?: string|null, ativo?: bool}  $dados
+     * @param  array{nome: string, email: string, apelido?: string|null, telefone?: string|null, password?: string|null, ativo?: bool}  $dados
      */
     public function atualizar(Atleta $atleta, array $dados): Atleta
     {
@@ -109,11 +109,16 @@ class CadastroAtleta
 
     /**
      * @param  array<string, mixed>  $dados
-     * @return array{0: string|null, 1: string|null}
+     * @return array{0: string, 1: string|null}
      */
     private function identificadores(array $dados): array
     {
         $email = filled($dados['email'] ?? null) ? mb_strtolower(trim((string) $dados['email'])) : null;
+
+        if ($email === null || $email === '') {
+            throw new RegraDeJogo('Informe o e-mail do atleta.');
+        }
+
         $telefone = Telefone::normalizar(filled($dados['telefone'] ?? null) ? (string) $dados['telefone'] : null);
 
         return [$email, $telefone];
@@ -156,7 +161,7 @@ class CadastroAtleta
         }
     }
 
-    private function preencherUsuario(Usuario $usuario, string $nome, ?string $email, ?string $telefone, ?string $senha): void
+    private function preencherUsuario(Usuario $usuario, string $nome, string $email, ?string $telefone, ?string $senha): void
     {
         $usuario->name = $nome;
         $usuario->email = $email;

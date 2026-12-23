@@ -186,8 +186,9 @@ trait ControlaEdicao
                 TextInput::make('email')
                     ->label('E-mail')
                     ->email()
+                    ->required()
                     ->maxLength(160)
-                    ->helperText('Opcional. O atleta entra com o e-mail ou o telefone, quando um dos dois estiver cadastrado.'),
+                    ->helperText('Obrigatório. O atleta entra com o e-mail ou o telefone cadastrado.'),
                 TextInput::make('apelido')->label('Apelido')->maxLength(60),
                 TextInput::make('telefone')
                     ->label('Telefone')

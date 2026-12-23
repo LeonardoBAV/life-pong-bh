@@ -172,7 +172,7 @@ class CicloEdicao
     }
 
     /**
-     * @param  array{nome: string, apelido?: string|null, email?: string|null, telefone?: string|null, password?: string|null}  $dados
+     * @param  array{nome: string, email: string, apelido?: string|null, telefone?: string|null, password?: string|null}  $dados
      */
     public function cadastrarEInscrever(Edicao $edicao, array $dados, StatusInscricao $status): Inscricao
     {

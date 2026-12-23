@@ -64,6 +64,7 @@ class LoginAtletaTest extends TestCase
     {
         $atleta = app(CadastroAtleta::class)->criar([
             'nome' => 'Pedro Henrique',
+            'email' => 'pedro@lifepongbh.test',
             'telefone' => '(31) 95555-4444',
             'password' => 'senha-pedro',
         ]);
@@ -104,6 +105,7 @@ class LoginAtletaTest extends TestCase
     {
         app(CadastroAtleta::class)->criar([
             'nome' => 'Marilia Silva',
+            'email' => 'marilia@lifepongbh.test',
             'apelido' => 'Marilia',
             'password' => 'senha-marilia',
         ]);
