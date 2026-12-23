@@ -38,6 +38,7 @@ O script preserva no servidor:
 - `.env` e `APP_KEY`
 - `database/database.sqlite`
 - `storage/app`, logs e cache de framework
+- `public/hot` e `public/storage`
 
 Não copie o SQLite local por cima do de produção. O banco local tem dados de desenvolvimento.
 

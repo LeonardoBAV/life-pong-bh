@@ -29,6 +29,9 @@ rsync -az --delete \
     --exclude .cursor \
     --exclude database/database.sqlite \
     --exclude 'database/*.sqlite' \
+    --exclude public/hot \
+    --exclude public/fonts-manifest.dev.json \
+    --exclude public/storage \
     --exclude storage/logs \
     --exclude storage/app \
     --exclude storage/framework/cache \
@@ -36,6 +39,7 @@ rsync -az --delete \
     --exclude storage/framework/views \
     --exclude storage/pail \
     --exclude 'bootstrap/cache/*.php' \
+    --exclude bootstrap/cache/filament \
     -e "${SSH[*]}" \
     "$APP_DIR/" "$REMOTE:$DEST/"
 
