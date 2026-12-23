@@ -2,20 +2,25 @@
 
 namespace App\Filament\Resources;
 
+use App\Dominio\RegraDeJogo;
 use App\Filament\Resources\UsuarioResource\Pages;
 use App\Models\Usuario;
+use App\Services\CadastroAtleta;
 use App\Support\Telefone;
 use BackedEnum;
 use Closure;
+use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Support\Facades\Auth;
 
 class UsuarioResource extends Resource
 {
@@ -98,6 +103,29 @@ class UsuarioResource extends Resource
             ->modifyQueryUsing(fn ($query) => $query->with('atleta'))
             ->recordActions([
                 EditAction::make()->label('Editar'),
+                DeleteAction::make()
+                    ->label('Remover')
+                    ->modalHeading('Remover usuário')
+                    ->modalDescription(fn (Usuario $record): string => $record->atleta
+                        ? 'O usuário e o atleta ligado serão removidos. Se o atleta já participou de um evento, a remoção é bloqueada.'
+                        : 'O usuário será removido.')
+                    ->modalSubmitActionLabel('Remover')
+                    ->successNotificationTitle('Usuário removido')
+                    ->using(function (Usuario $record, DeleteAction $action): bool {
+                        $ator = Auth::user();
+
+                        try {
+                            app(CadastroAtleta::class)->removerUsuario(
+                                $record,
+                                $ator instanceof Usuario ? $ator : null,
+                            );
+                        } catch (RegraDeJogo $excecao) {
+                            Notification::make()->title($excecao->getMessage())->danger()->send();
+                            $action->halt();
+                        }
+
+                        return true;
+                    }),
             ]);
     }
 

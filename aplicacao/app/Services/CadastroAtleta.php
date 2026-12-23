@@ -85,6 +85,25 @@ class CadastroAtleta
         });
     }
 
+    public function removerUsuario(Usuario $usuario, ?Usuario $ator = null): void
+    {
+        if ($ator !== null && $ator->is($usuario)) {
+            throw new RegraDeJogo('Você não pode remover a própria conta.');
+        }
+
+        DB::transaction(function () use ($usuario): void {
+            $usuario = Usuario::query()->whereKey($usuario->id)->lockForUpdate()->firstOrFail();
+            $atleta = $usuario->atleta()->lockForUpdate()->first();
+
+            if ($atleta !== null && $atleta->participouDeEvento()) {
+                throw new RegraDeJogo('Este atleta já participou de um evento e não pode ser removido.');
+            }
+
+            $atleta?->delete();
+            $usuario->delete();
+        });
+    }
+
     /**
      * @param  array<string, mixed>  $dados
      */
