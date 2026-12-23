@@ -25,9 +25,10 @@ class LoginAtletaTest extends TestCase
         $this->get('/jogador/login')
             ->assertOk()
             ->assertSee('E-mail ou telefone')
-            ->assertSee('Login do jogador')
+            ->assertSee('Login do atleta')
             ->assertSee('Conta do atleta. Use o e-mail ou o telefone cadastrado.')
-            ->assertSee('Life Pong BH — Jogador')
+            ->assertSee('Cadastre-se')
+            ->assertSee('Life Pong BH — Atleta')
             ->assertDontSee('Login do administrador');
 
         $this->get('/admin/login')
@@ -36,7 +37,8 @@ class LoginAtletaTest extends TestCase
             ->assertSee('Login do administrador')
             ->assertSee('Conta de quem organiza o rachão.')
             ->assertSee('Life Pong BH — Admin')
-            ->assertDontSee('Login do jogador');
+            ->assertDontSee('Login do atleta')
+            ->assertDontSee('Cadastre-se');
     }
 
     public function test_atleta_entra_com_email(): void

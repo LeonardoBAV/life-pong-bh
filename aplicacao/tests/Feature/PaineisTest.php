@@ -36,7 +36,9 @@ class PaineisTest extends TestCase
         $this->get('/')
             ->assertOk()
             ->assertSee('Painel do admin')
-            ->assertSee('Painel do jogador')
+            ->assertSee('Painel do atleta')
+            ->assertDontSee('href="#ranking"', false)
+            ->assertDontSee('href="#eventos"', false)
             ->assertSee('Ranking')
             ->assertSee('Eventos');
     }

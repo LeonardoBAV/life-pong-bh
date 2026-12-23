@@ -43,6 +43,11 @@
     .lp-tabela th.lp-dir, .lp-tabela td.lp-dir { text-align: right; }
     .lp-selo { display: inline-flex; border-radius: 999px; padding: .15rem .55rem; font-size: .8rem; background: var(--lp-superficie-2); }
     .lp-selo.ok { background: var(--lp-destaque-fundo); color: var(--lp-destaque-texto); font-weight: 650; }
+    .lp-selo.espera { background: var(--lp-info-fundo); color: var(--lp-info-texto); font-weight: 650; }
+    .lp-inscricao-aberta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .75rem; align-items: center; padding: .7rem 0; border-bottom: 1px solid var(--lp-linha); }
+    .lp-inscricao-aberta:last-child { border-bottom: 0; }
+    .lp-inscricao-aberta a { color: var(--lp-info-texto); font-weight: 650; text-decoration: none; }
+    .lp-cancelar { border: 1px solid var(--lp-magenta); background: transparent; color: var(--lp-magenta); border-radius: 999px; padding: .35rem .8rem; cursor: pointer; font: inherit; }
     .lp-linha-acoes { display: flex; justify-content: flex-end; gap: .4rem; }
     .lp-linha-acoes button, .lp-lote button { border: 1px solid var(--lp-linha); background: transparent; color: inherit; border-radius: .5rem; padding: .3rem .65rem; cursor: pointer; font: inherit; }
     .lp-linha-acoes button.perigo { color: var(--lp-magenta); border-color: var(--lp-magenta); }

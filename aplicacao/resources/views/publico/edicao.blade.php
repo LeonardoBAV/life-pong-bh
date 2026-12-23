@@ -2,6 +2,8 @@
 
 @section('titulo', $edicao->titulo().' · Rachão da Life Pong BH')
 
+@section('descricao', $edicao->titulo().' · '.$painel['status'].($painel['local'] ? ' · '.$painel['local'] : '').' · '.$painel['confirmados'].'/'.$painel['max'].' confirmados')
+
 @section('conteudo')
     <p class="lp-voltar"><a href="{{ route('inicio') }}#eventos">Voltar aos eventos</a></p>
 
@@ -13,6 +15,9 @@
                 · {{ $painel['modelo'] }}
                 · teto {{ $painel['max'] }}
                 · {{ $painel['confirmados'] }} confirmados
+                @if ($painel['espera'])
+                    · {{ $painel['espera'] }} na espera
+                @endif
                 @if ($painel['categoria'])
                     · {{ $painel['categoria'] }}
                 @endif
@@ -24,6 +29,48 @@
                 @endif
             </p>
         </div>
+
+        @if (session('sucesso'))
+            <p class="lp-sucesso">{{ session('sucesso') }}</p>
+        @endif
+
+        @if (session('erro'))
+            <p class="lp-aviso">{{ session('erro') }}</p>
+        @endif
+
+        @if ($aba === 'inscricoes')
+            <div class="lp-inscricao-acao">
+                @if ($inscrito)
+                    @unless (session('sucesso'))
+                        <p class="lp-sucesso">Você está inscrito.</p>
+                    @endunless
+                    <a class="lp-botao secundario" href="{{ url('/jogador') }}">Cancelar no painel</a>
+                @elseif ($naEspera)
+                    @unless (session('sucesso'))
+                        <p class="lp-nota">Você está na lista de espera.</p>
+                    @endunless
+                    <a class="lp-botao secundario" href="{{ url('/jogador') }}">Cancelar no painel</a>
+                @elseif ($painel['inscricoesAbertas'])
+                    @if ($autenticado && ! $temAtleta)
+                        <p class="lp-aviso">Sua conta ainda não está ligada a um atleta.</p>
+                    @else
+                        <form method="POST" action="{{ route('edicoes.inscricao.store', $edicao) }}">
+                            @csrf
+                            <button type="submit" class="lp-botao">
+                                {{ $painel['vagas'] > 0 ? 'Inscrever' : 'Entrar na lista de espera' }}
+                            </button>
+                        </form>
+                        <p class="lp-nota">
+                            @if ($painel['vagas'] > 0)
+                                {{ $painel['vagas'] }} {{ $painel['vagas'] === 1 ? 'vaga restante' : 'vagas restantes' }}.
+                            @else
+                                A lista de confirmados está cheia. O próximo clique entra na espera.
+                            @endif
+                        </p>
+                    @endif
+                @endif
+            </div>
+        @endif
 
         <nav class="lp-abas" aria-label="Abas da edição">
             <a href="{{ route('edicoes.show', ['edicao' => $edicao, 'aba' => 'inscricoes']) }}" @class(['ativa' => $aba === 'inscricoes'])>Inscrições</a>
@@ -40,38 +87,22 @@
                 <p class="lp-nota">{{ $painel['observacao'] }}</p>
             @endif
 
+            @php
+                $confirmados = array_values(array_filter($painel['inscricoes'], fn (array $inscricao): bool => $inscricao['confirmado']));
+                $espera = array_values(array_filter($painel['inscricoes'], fn (array $inscricao): bool => $inscricao['espera']));
+                $outros = array_values(array_filter($painel['inscricoes'], fn (array $inscricao): bool => ! $inscricao['confirmado'] && ! $inscricao['espera']));
+            @endphp
+
             @if ($painel['inscricoes'] === [])
                 <p class="lp-vazio">Ninguém inscrito ainda.</p>
             @else
-                <div class="lp-tabela-wrap">
-                    <table class="lp-tabela">
-                        <thead>
-                            <tr>
-                                <th>Inscrito às</th>
-                                <th>Atleta</th>
-                                <th>Presença</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach ($painel['inscricoes'] as $inscricao)
-                                <tr>
-                                    <td data-rotulo="Inscrito às">{{ $inscricao['inscritoEm'] ?: '—' }}</td>
-                                    <td data-rotulo="Atleta">
-                                        <span class="lp-atleta-nome">
-                                            <a href="{{ route('atletas.show', $inscricao['atletaId']) }}">{{ $inscricao['nome'] }}</a>
-                                            @if (filled($inscricao['apelido'] ?? null))
-                                                <small>{{ $inscricao['apelido'] }}</small>
-                                            @endif
-                                        </span>
-                                    </td>
-                                    <td data-rotulo="Presença">
-                                        <span @class(['lp-selo', 'ok' => $inscricao['confirmado']])>{{ $inscricao['status'] }}</span>
-                                    </td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
-                </div>
+                @include('publico.inscricoes', ['titulo' => 'Confirmados', 'inscricoes' => $confirmados, 'vazio' => 'Ninguém confirmado ainda.'])
+                @if ($espera !== [])
+                    @include('publico.inscricoes', ['titulo' => 'Lista de espera', 'inscricoes' => $espera, 'vazio' => null])
+                @endif
+                @if ($outros !== [])
+                    @include('publico.inscricoes', ['titulo' => 'Ausentes', 'inscricoes' => $outros, 'vazio' => null])
+                @endif
             @endif
         @endif
 

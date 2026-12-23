@@ -8,6 +8,7 @@ use Filament\Facades\Filament;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Component;
 use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Support\HtmlString;
 use Illuminate\Validation\ValidationException;
 use SensitiveParameter;
 
@@ -66,7 +67,7 @@ class Login extends LoginBase
 
         return match ($this->papel()) {
             'admin' => 'Login do administrador',
-            'jogador' => 'Login do jogador',
+            'jogador' => 'Login do atleta',
             default => parent::getTitle(),
         };
     }
@@ -79,7 +80,7 @@ class Login extends LoginBase
 
         return match ($this->papel()) {
             'admin' => 'Login do administrador',
-            'jogador' => 'Login do jogador',
+            'jogador' => 'Login do atleta',
             default => parent::getHeading(),
         };
     }
@@ -92,7 +93,9 @@ class Login extends LoginBase
 
         return match ($this->papel()) {
             'admin' => 'Conta de quem organiza o rachão.',
-            'jogador' => 'Conta do atleta. Use o e-mail ou o telefone cadastrado.',
+            'jogador' => new HtmlString(
+                'Conta do atleta. Use o e-mail ou o telefone cadastrado. Ainda não tem conta? <a href="'.e(route('acesso.cadastro')).'">Cadastre-se</a>.'
+            ),
             default => parent::getSubheading(),
         };
     }

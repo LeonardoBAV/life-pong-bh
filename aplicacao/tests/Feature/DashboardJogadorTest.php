@@ -132,6 +132,37 @@ class DashboardJogadorTest extends TestCase
             ->assertDontSee('wire:click="mountAction(\'sumula\'', false);
     }
 
+    public function test_jogador_cancela_inscricao_pelo_dashboard(): void
+    {
+        $this->travelTo('2026-12-18 19:00:00');
+
+        $ciclo = app(CicloEdicao::class);
+        $edicao = $ciclo->abrirInscricoes($ciclo->criar([
+            'data' => '2026-12-18',
+            'max_jogadores' => 8,
+            'local' => 'Life Pong',
+        ]));
+        $jogador = Usuario::factory()->create();
+        $atleta = Atleta::factory()->create([
+            'usuario_id' => $jogador->id,
+            'nome' => $jogador->name,
+            'ativo' => true,
+        ]);
+        $ciclo->inscreverJogador($edicao->fresh(), $atleta);
+
+        Filament::setCurrentPanel('jogador');
+
+        Livewire::actingAs($jogador)
+            ->test(Dashboard::class)
+            ->assertSee('Suas inscrições')
+            ->assertSee('Cancelar inscrição')
+            ->call('mountAction', 'cancelarInscricao', ['edicao' => $edicao->id])
+            ->call('callMountedAction')
+            ->assertHasNoActionErrors();
+
+        $this->assertSame(0, $edicao->inscricoes()->where('atleta_id', $atleta->id)->count());
+    }
+
     public function test_dashboard_avisa_quando_sumulas_ainda_nao_comecaram(): void
     {
         $this->travelTo('2026-12-18 19:00:00');

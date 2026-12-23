@@ -83,7 +83,7 @@
                                         </span>
                                     </td>
                                     <td>
-                                        <span @class(['lp-selo', 'ok' => $inscricao['confirmado']])>{{ $inscricao['status'] }}</span>
+                                        <span @class(['lp-selo', 'ok' => $inscricao['confirmado'], 'espera' => $inscricao['espera'] ?? false])>{{ $inscricao['status'] }}</span>
                                     </td>
                                     @if ($painel['alteraInscricoes'])
                                         <td class="lp-dir">

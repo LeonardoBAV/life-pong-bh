@@ -1,5 +1,21 @@
 <x-filament-panels::page>
     <div class="lp">
+        @if ($inscricoesAbertas !== [])
+            <section class="lp-seus-jogos">
+                <h2>Suas inscrições</h2>
+                @foreach ($inscricoesAbertas as $inscricaoAberta)
+                    <div class="lp-inscricao-aberta">
+                        <div>
+                            <strong>{{ $inscricaoAberta['titulo'] }}</strong>
+                            <p class="lp-nota">{{ $inscricaoAberta['status'] }}</p>
+                            <a href="{{ $inscricaoAberta['urlPublica'] }}">Ver evento</a>
+                        </div>
+                        <button type="button" class="lp-cancelar" wire:click="mountAction('cancelarInscricao', { edicao: {{ $inscricaoAberta['edicaoId'] }} })">Cancelar inscrição</button>
+                    </div>
+                @endforeach
+            </section>
+        @endif
+
         @if ($edicao === null)
             <p class="lp-vazio">Não há torneio hoje.</p>
         @else
@@ -17,6 +33,8 @@
 
             @if (! $temAtleta)
                 <p class="lp-vazio">Seu usuário ainda não está ligado a um atleta. O admin faz esse vínculo.</p>
+            @elseif ($naEspera)
+                <p class="lp-vazio">Você está na lista de espera do torneio de hoje.</p>
             @elseif (! $inscrito)
                 <p class="lp-vazio">Você não está inscrito no torneio de hoje.</p>
             @elseif (! $lancaSumula)

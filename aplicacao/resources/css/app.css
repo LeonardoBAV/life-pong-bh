@@ -316,8 +316,75 @@
 .lp-selo.ok,
 .lp-selo.campeao,
 .lp-selo.soma { background: var(--lp-destaque-fundo); color: var(--lp-destaque-texto); }
-.lp-selo.vice { background: var(--lp-info-fundo); color: var(--lp-info-texto); }
+.lp-selo.vice,
+.lp-selo.espera { background: var(--lp-info-fundo); color: var(--lp-info-texto); }
 .lp-selo.fora { background: var(--lp-alerta-fundo); color: var(--lp-alerta-texto); }
+
+.lp-sucesso {
+    margin: 0;
+    padding: .6rem .8rem;
+    border-radius: .6rem;
+    background: var(--lp-destaque-fundo);
+    color: var(--lp-destaque-texto);
+}
+
+.lp-inscricao-acao {
+    display: grid;
+    gap: .55rem;
+    justify-items: start;
+}
+
+.lp-inscricao-acao .lp-botao,
+.lp-form .lp-botao {
+    border: 0;
+    cursor: pointer;
+    font: inherit;
+}
+
+.lp-subtitulo {
+    margin: .4rem 0 0;
+    font-size: 1rem;
+}
+
+.lp-acesso { max-width: 32rem; }
+
+.lp-form {
+    display: grid;
+    gap: .85rem;
+}
+
+.lp-form label {
+    display: grid;
+    gap: .35rem;
+    font-weight: 650;
+}
+
+.lp-form input[type="text"],
+.lp-form input[type="email"],
+.lp-form input[type="tel"],
+.lp-form input[type="password"] {
+    width: 100%;
+    border: 1px solid var(--lp-linha);
+    border-radius: .7rem;
+    padding: .7rem .8rem;
+    font: inherit;
+    color: inherit;
+    background: var(--lp-superficie-2);
+}
+
+.lp-lembrar {
+    display: flex !important;
+    align-items: center;
+    gap: .5rem;
+    font-weight: 500;
+}
+
+.lp-form a,
+.lp-nota a,
+.lp-acesso a {
+    color: var(--lp-info-texto);
+    font-weight: 650;
+}
 
 .lp-paginacao {
     display: flex;

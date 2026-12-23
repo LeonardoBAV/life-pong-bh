@@ -6,7 +6,7 @@
     <section class="lp-hero">
         <p class="lp-kicker">Life Pong BH</p>
         <h1>Ranking do rachão e as edições da sexta</h1>
-        <p>Consulte os cinco primeiros, a tabela completa e cada evento. A visita é só leitura.</p>
+        <p>Consulte os cinco primeiros, a tabela completa e cada evento. Para jogar, abra a edição e toque em Inscrever.</p>
     </section>
 
     <section id="ranking" class="lp-secao">

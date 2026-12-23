@@ -153,6 +153,7 @@ trait ControlaEdicao
                     ->label('Presença')
                     ->options([
                         StatusInscricao::Confirmado->value => 'Confirmado',
+                        StatusInscricao::Espera->value => 'Lista de espera',
                         StatusInscricao::Ausente->value => 'Ausente',
                     ])
                     ->default(StatusInscricao::Confirmado->value)
@@ -203,6 +204,7 @@ trait ControlaEdicao
                     ->label('Presença')
                     ->options([
                         StatusInscricao::Confirmado->value => 'Confirmado',
+                        StatusInscricao::Espera->value => 'Lista de espera',
                         StatusInscricao::Ausente->value => 'Ausente',
                     ])
                     ->default(StatusInscricao::Confirmado->value)
@@ -242,6 +244,7 @@ trait ControlaEdicao
                     ->label('Presença')
                     ->options([
                         StatusInscricao::Confirmado->value => 'Confirmado',
+                        StatusInscricao::Espera->value => 'Lista de espera',
                         StatusInscricao::Ausente->value => 'Ausente',
                     ])
                     ->required(),

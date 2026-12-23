@@ -27,7 +27,7 @@ class JogadorPanelProvider extends PanelProvider
             ->path('jogador')
             ->viteTheme('resources/css/filament/jogador/theme.css')
             ->login(Login::class)
-            ->brandName('Life Pong BH — Jogador')
+            ->brandName('Life Pong BH — Atleta')
             ->brandLogo(asset('images/logo-life-pong.png'))
             ->brandLogoHeight('2.4rem')
             ->favicon(asset('favicon.png'))

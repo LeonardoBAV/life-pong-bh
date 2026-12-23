@@ -158,6 +158,8 @@ class CicloEdicao
                 }
             }
 
+            $statusAnterior = $existente?->status;
+
             $inscricao = Inscricao::query()->updateOrCreate(
                 ['edicao_id' => $edicao->id, 'atleta_id' => $atleta->id],
                 ['status' => $status],
@@ -167,7 +169,70 @@ class CicloEdicao
                 $this->tratarAusencia($edicao, $atleta);
             }
 
-            return $inscricao;
+            $edicaoAtual = $edicao->fresh() ?? $edicao;
+
+            if (
+                $edicaoAtual->status === StatusEdicao::InscricoesAbertas
+                && $statusAnterior === StatusInscricao::Confirmado
+                && $status !== StatusInscricao::Confirmado
+            ) {
+                $this->promoverListaEspera(
+                    $edicaoAtual,
+                    $status === StatusInscricao::Espera ? $atleta->id : null,
+                );
+            }
+
+            return $inscricao->fresh() ?? $inscricao;
+        });
+    }
+
+    public function inscreverJogador(Edicao $edicao, Atleta $atleta): Inscricao
+    {
+        return DB::transaction(function () use ($edicao, $atleta): Inscricao {
+            $edicao = Edicao::query()->whereKey($edicao->id)->lockForUpdate()->firstOrFail();
+
+            if ($edicao->status !== StatusEdicao::InscricoesAbertas) {
+                throw new RegraDeJogo('As inscrições desta edição não estão abertas.');
+            }
+
+            $existente = Inscricao::query()
+                ->where('edicao_id', $edicao->id)
+                ->where('atleta_id', $atleta->id)
+                ->lockForUpdate()
+                ->first();
+
+            if ($existente && in_array($existente->status, [StatusInscricao::Confirmado, StatusInscricao::Espera], true)) {
+                return $existente;
+            }
+
+            $status = $this->confirmados($edicao) >= $edicao->max_jogadores
+                ? StatusInscricao::Espera
+                : StatusInscricao::Confirmado;
+
+            return $this->inscrever($edicao, $atleta, $status);
+        });
+    }
+
+    public function cancelarInscricaoDoJogador(Edicao $edicao, Atleta $atleta): void
+    {
+        DB::transaction(function () use ($edicao, $atleta): void {
+            $edicao = Edicao::query()->whereKey($edicao->id)->lockForUpdate()->firstOrFail();
+
+            if ($edicao->status !== StatusEdicao::InscricoesAbertas) {
+                throw new RegraDeJogo('Só dá para cancelar enquanto as inscrições estão abertas.');
+            }
+
+            $inscricao = Inscricao::query()
+                ->where('edicao_id', $edicao->id)
+                ->where('atleta_id', $atleta->id)
+                ->lockForUpdate()
+                ->first();
+
+            if ($inscricao === null || ! in_array($inscricao->status, [StatusInscricao::Confirmado, StatusInscricao::Espera], true)) {
+                throw new RegraDeJogo('Você não está inscrito nesta edição.');
+            }
+
+            $this->removerInscricao($edicao, $inscricao);
         });
     }
 
@@ -233,26 +298,44 @@ class CicloEdicao
                 throw new RegraDeJogo('Este atleta já tem resultado nesta edição. Marque como ausente.');
             }
 
-            if ($inscricao->status === StatusInscricao::Confirmado) {
+            $eraConfirmado = $inscricao->status === StatusInscricao::Confirmado;
+
+            if ($eraConfirmado) {
                 $inscricao->update(['status' => StatusInscricao::Ausente]);
                 $this->tratarAusencia($edicao->fresh(), $atleta);
             }
 
             $inscricao->delete();
+
+            $edicaoAtual = $edicao->fresh() ?? $edicao;
+
+            if ($eraConfirmado && $edicaoAtual->status === StatusEdicao::InscricoesAbertas) {
+                $this->promoverListaEspera($edicaoAtual);
+            }
         });
     }
 
     public function atualizarTeto(Edicao $edicao, int $max): void
     {
-        if ($max < 4) {
-            throw new RegraDeJogo('O teto de jogadores é no mínimo 4.');
-        }
+        DB::transaction(function () use ($edicao, $max): void {
+            $edicao = Edicao::query()->whereKey($edicao->id)->lockForUpdate()->firstOrFail();
 
-        if ($max < $this->confirmados($edicao)) {
-            throw new RegraDeJogo('O teto não pode ficar abaixo dos confirmados.');
-        }
+            if ($max < 4) {
+                throw new RegraDeJogo('O teto de jogadores é no mínimo 4.');
+            }
 
-        $edicao->update(['max_jogadores' => $max]);
+            if ($max < $this->confirmados($edicao)) {
+                throw new RegraDeJogo('O teto não pode ficar abaixo dos confirmados.');
+            }
+
+            $edicao->update(['max_jogadores' => $max]);
+
+            $edicaoAtual = $edicao->fresh() ?? $edicao;
+
+            if ($edicaoAtual->status === StatusEdicao::InscricoesAbertas) {
+                $this->promoverListaEspera($edicaoAtual);
+            }
+        });
     }
 
     public function atualizarModelo(Edicao $edicao, ModeloGrupos $modelo, bool $apagarGrupos = false): void
@@ -730,6 +813,26 @@ class CicloEdicao
     private function confirmados(Edicao $edicao): int
     {
         return $edicao->inscricoes()->where('status', StatusInscricao::Confirmado)->count();
+    }
+
+    private function promoverListaEspera(Edicao $edicao, ?int $excetoAtletaId = null): void
+    {
+        while ($this->confirmados($edicao) < $edicao->max_jogadores) {
+            $proxima = Inscricao::query()
+                ->where('edicao_id', $edicao->id)
+                ->where('status', StatusInscricao::Espera)
+                ->when($excetoAtletaId, fn ($query) => $query->where('atleta_id', '!=', $excetoAtletaId))
+                ->orderBy('created_at')
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->first();
+
+            if ($proxima === null) {
+                return;
+            }
+
+            $proxima->update(['status' => StatusInscricao::Confirmado]);
+        }
     }
 
     private function temPlacarGrupo(Edicao $edicao): bool

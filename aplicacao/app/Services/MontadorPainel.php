@@ -40,6 +40,7 @@ class MontadorPainel
         ]);
 
         $confirmados = $edicao->inscricoes->where('status', StatusInscricao::Confirmado)->count();
+        $espera = $edicao->inscricoes->where('status', StatusInscricao::Espera)->count();
 
         return [
             'titulo' => $edicao->titulo(),
@@ -52,6 +53,9 @@ class MontadorPainel
             'campeao' => $edicao->pontuacoes->firstWhere('colocacao', Colocacao::Campeao)?->atleta?->nomeExibicao(),
             'max' => $edicao->max_jogadores,
             'confirmados' => $confirmados,
+            'espera' => $espera,
+            'vagas' => max(0, $edicao->max_jogadores - $confirmados),
+            'inscricoesAbertas' => $edicao->status === StatusEdicao::InscricoesAbertas,
             'grade' => $confirmados >= 2 ? $this->ciclo->descreverGrade($edicao) : null,
             'admin' => $admin,
             'podeDesfazerSorteio' => $admin && $this->ciclo->podeDesfazerSorteio($edicao),
@@ -71,7 +75,9 @@ class MontadorPainel
                     'nome' => $inscricao->atleta->nome,
                     'apelido' => $inscricao->atleta->apelido,
                     'status' => $inscricao->status->label(),
-                    'confirmado' => $inscricao->status->value === 'confirmado',
+                    'statusValor' => $inscricao->status->value,
+                    'confirmado' => $inscricao->status === StatusInscricao::Confirmado,
+                    'espera' => $inscricao->status === StatusInscricao::Espera,
                     'inscritoEm' => $inscricao->created_at?->timezone('America/Sao_Paulo')->format('H:i'),
                 ])
                 ->values()
