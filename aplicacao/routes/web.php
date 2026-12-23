@@ -17,9 +17,6 @@ Route::get('/atletas/{atleta}', [AtletaPublicoController::class, 'show'])->name(
 
 Route::middleware('guest')->group(function (): void {
     Route::get('/entrar', [AcessoController::class, 'login'])->name('acesso.login');
-    Route::post('/entrar', [AcessoController::class, 'autenticar'])
-        ->middleware('throttle:acesso')
-        ->name('acesso.autenticar');
     Route::get('/cadastrar', [AcessoController::class, 'cadastro'])->name('acesso.cadastro');
     Route::post('/cadastrar', [AcessoController::class, 'registrar'])
         ->middleware('throttle:acesso')

@@ -4,45 +4,26 @@ namespace App\Http\Controllers;
 
 use App\Dominio\RegraDeJogo;
 use App\Http\Requests\CadastroPublicoRequest;
-use App\Http\Requests\LoginPublicoRequest;
 use App\Models\Edicao;
 use App\Models\Usuario;
 use App\Services\CadastroAtleta;
 use App\Services\CicloEdicao;
-use App\Support\Telefone;
 use Filament\Facades\Filament;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 
 class AcessoController extends Controller
 {
-    public function login(Request $request, CicloEdicao $ciclo, InscricaoPublicaController $inscricoes): View|RedirectResponse
+    public function login(Request $request, CicloEdicao $ciclo, InscricaoPublicaController $inscricoes): RedirectResponse
     {
         if ($request->user() instanceof Usuario) {
             return $this->depoisDoAcesso($request, $ciclo, $inscricoes, $request->user());
         }
 
         return redirect()->to(Filament::getPanel('jogador')->getLoginUrl());
-    }
-
-    public function autenticar(LoginPublicoRequest $request, CicloEdicao $ciclo, InscricaoPublicaController $inscricoes): RedirectResponse
-    {
-        $usuario = $this->usuarioPeloIdentificador($request->string('identificador')->toString());
-
-        if ($usuario === null || ! Hash::check($request->string('password')->toString(), $usuario->password)) {
-            throw ValidationException::withMessages([
-                'identificador' => 'E-mail, telefone ou senha inválidos.',
-            ]);
-        }
-
-        Auth::login($usuario, $request->boolean('lembrar'));
-        $request->session()->regenerate();
-
-        return $this->depoisDoAcesso($request, $ciclo, $inscricoes, $usuario);
     }
 
     public function cadastro(Request $request, CicloEdicao $ciclo, InscricaoPublicaController $inscricoes): View|RedirectResponse
@@ -115,22 +96,5 @@ class AcessoController extends Controller
         }
 
         return Edicao::query()->find($edicaoId);
-    }
-
-    private function usuarioPeloIdentificador(string $identificador): ?Usuario
-    {
-        $identificador = trim($identificador);
-
-        if (Telefone::pareceEmail($identificador)) {
-            return Usuario::query()->where('email', mb_strtolower($identificador))->first();
-        }
-
-        $telefone = Telefone::normalizar($identificador);
-
-        if ($telefone === null) {
-            return null;
-        }
-
-        return Usuario::query()->where('telefone', $telefone)->first();
     }
 }
