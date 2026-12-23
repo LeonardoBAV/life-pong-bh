@@ -43,28 +43,38 @@ class PaineisTest extends TestCase
 
     public function test_admin_entra_e_jogador_nao_entra_no_painel_admin(): void
     {
-        $admin = Usuario::query()->where('email', 'admin@lifepongbh.test')->firstOrFail();
-        $jogador = Usuario::factory()->create();
+        $admin = Usuario::query()->where('email', 'leobav1988@gmail.com')->firstOrFail();
+        $semAtleta = Usuario::factory()->create();
+        $comAtleta = Usuario::factory()->create();
+        Atleta::factory()->create([
+            'usuario_id' => $comAtleta->id,
+            'nome' => $comAtleta->name,
+            'ativo' => true,
+        ]);
 
         $this->actingAs($admin)->get('/admin')->assertOk();
+        $this->actingAs($admin)->get('/jogador')->assertForbidden();
 
         auth()->logout();
         $this->flushSession();
 
-        $this->actingAs($jogador)->get('/admin')->assertForbidden();
-        $this->actingAs($jogador)->get('/jogador')->assertOk();
+        $this->actingAs($semAtleta)->get('/admin')->assertForbidden();
+        $this->actingAs($semAtleta)->get('/jogador')->assertForbidden();
+
+        $this->actingAs($comAtleta)->get('/admin')->assertForbidden();
+        $this->actingAs($comAtleta)->get('/jogador')->assertOk();
     }
 
     public function test_as_telas_do_rachao_abrem(): void
     {
-        $admin = Usuario::query()->where('email', 'admin@lifepongbh.test')->firstOrFail();
+        $admin = Usuario::query()->where('email', 'leobav1988@gmail.com')->firstOrFail();
         $edicao = app(CicloEdicao::class)->criar([
             'data' => '2026-12-18',
             'max_jogadores' => 16,
             'local' => 'Life Pong',
         ]);
 
-        $atleta = Atleta::query()->create(['nome' => 'Lia Prado', 'apelido' => 'Lia', 'ativo' => true]);
+        $atleta = Atleta::factory()->create(['nome' => 'Lia Prado', 'apelido' => 'Lia', 'ativo' => true]);
         app(CicloEdicao::class)->abrirInscricoes($edicao);
         app(CicloEdicao::class)->inscrever($edicao->fresh(), $atleta, StatusInscricao::Confirmado);
 
@@ -84,6 +94,11 @@ class PaineisTest extends TestCase
         $this->actingAs($admin)->get('/admin/usuarios')->assertOk();
 
         $jogador = Usuario::factory()->create();
+        Atleta::factory()->create([
+            'usuario_id' => $jogador->id,
+            'nome' => $jogador->name,
+            'ativo' => true,
+        ]);
         auth()->logout();
         $this->flushSession();
 
@@ -104,22 +119,22 @@ class PaineisTest extends TestCase
             ->assertSee('Lia Prado');
 
         $this->actingAs($jogador)->get('/jogador/ranking')->assertOk();
-        $this->actingAs($jogador)->get('/jogador/historico')->assertOk()->assertSee('ligado a um atleta');
+        $this->actingAs($jogador)->get('/jogador/historico')->assertOk()->assertSee('Meu histórico');
     }
 
     public function test_painel_mostra_horario_da_inscricao(): void
     {
         $this->travelTo('2026-12-18 11:17:00');
 
-        $admin = Usuario::query()->where('email', 'admin@lifepongbh.test')->firstOrFail();
+        $admin = Usuario::query()->where('email', 'leobav1988@gmail.com')->firstOrFail();
         $edicao = app(CicloEdicao::class)->criar([
             'data' => '2026-12-18',
             'max_jogadores' => 16,
             'local' => 'Life Pong',
         ]);
 
-        $primeiro = Atleta::query()->create(['nome' => 'Lia Prado', 'apelido' => 'Lia', 'ativo' => true]);
-        $segundo = Atleta::query()->create(['nome' => 'Ana Lima', 'apelido' => 'Ana', 'ativo' => true]);
+        $primeiro = Atleta::factory()->create(['nome' => 'Lia Prado', 'apelido' => 'Lia', 'ativo' => true]);
+        $segundo = Atleta::factory()->create(['nome' => 'Ana Lima', 'apelido' => 'Ana', 'ativo' => true]);
         app(CicloEdicao::class)->abrirInscricoes($edicao);
         app(CicloEdicao::class)->inscrever($edicao->fresh(), $primeiro, StatusInscricao::Confirmado);
 
@@ -133,9 +148,14 @@ class PaineisTest extends TestCase
             ->assertDontSee('<th>Apelido</th>', false)
             ->assertDontSee('18/12/2026 11:17')
             ->assertDontSee('18/12/2026 11:42')
-            ->assertSeeInOrder(['Inscrito às', 'Atleta', '11:17', 'Lia Prado', '11:42', 'Ana Lima']);
+            ->assertSeeInOrder(['Inscrito às', 'Atleta', '11:17', 'Lia Prado', 'Lia', '11:42', 'Ana Lima', 'Ana']);
 
         $jogador = Usuario::factory()->create();
+        Atleta::factory()->create([
+            'usuario_id' => $jogador->id,
+            'nome' => $jogador->name,
+            'ativo' => true,
+        ]);
         auth()->logout();
         $this->flushSession();
 
@@ -160,6 +180,11 @@ class PaineisTest extends TestCase
     {
         [$edicao] = $this->edicaoComGruposEncerrados();
         $jogador = Usuario::factory()->create();
+        Atleta::factory()->create([
+            'usuario_id' => $jogador->id,
+            'nome' => $jogador->name,
+            'ativo' => true,
+        ]);
 
         Livewire::actingAs($jogador)
             ->test(ViewEdicaoJogador::class, ['record' => $edicao->id])
@@ -170,7 +195,7 @@ class PaineisTest extends TestCase
 
     public function test_jogador_ve_sumula_destacada_so_nos_proprios_jogos(): void
     {
-        $admin = Usuario::query()->where('email', 'admin@lifepongbh.test')->firstOrFail();
+        $admin = Usuario::query()->where('email', 'leobav1988@gmail.com')->firstOrFail();
         $edicao = $this->edicaoNaFaseDeGrupos();
         $jogador = Usuario::factory()->create();
         $atleta = $edicao->inscricoes()->with('atleta')->firstOrFail()->atleta;
@@ -208,7 +233,7 @@ class PaineisTest extends TestCase
         $this->travelTo('2026-12-18');
 
         $jogador = Usuario::factory()->create();
-        $atleta = Atleta::query()->create([
+        $atleta = Atleta::factory()->create([
             'nome' => 'Ana Lima',
             'usuario_id' => $jogador->id,
             'ativo' => true,
@@ -271,7 +296,7 @@ class PaineisTest extends TestCase
      */
     private function edicaoComGruposEncerrados(): array
     {
-        $admin = Usuario::query()->where('email', 'admin@lifepongbh.test')->firstOrFail();
+        $admin = Usuario::query()->where('email', 'leobav1988@gmail.com')->firstOrFail();
         $edicao = $this->edicaoNaFaseDeGrupos();
 
         foreach ($edicao->partidas()->where('fase', FasePartida::Grupos)->get() as $partida) {
@@ -295,7 +320,7 @@ class PaineisTest extends TestCase
         foreach (range(1, 6) as $i) {
             $ciclo->inscrever(
                 $edicao->fresh(),
-                Atleta::query()->create(['nome' => "Atleta {$i}", 'ativo' => true]),
+                Atleta::factory()->create(['nome' => "Atleta {$i}", 'ativo' => true]),
                 StatusInscricao::Confirmado,
             );
         }

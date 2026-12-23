@@ -4,7 +4,10 @@ namespace App\Filament\Resources;
 
 use App\Filament\Resources\AtletaResource\Pages;
 use App\Models\Atleta;
+use App\Models\Usuario;
+use App\Support\Telefone;
 use BackedEnum;
+use Closure;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\TextInput;
@@ -38,8 +41,44 @@ class AtletaResource extends Resource
     {
         return $schema->components([
             TextInput::make('nome')->label('Nome')->required()->maxLength(120),
+            TextInput::make('email')
+                ->label('E-mail')
+                ->email()
+                ->maxLength(160)
+                ->unique(
+                    table: 'users',
+                    column: 'email',
+                    ignorable: fn (?Atleta $record) => $record?->usuario,
+                )
+                ->helperText('Opcional. O atleta entra com o e-mail ou o telefone, quando um dos dois estiver cadastrado.'),
             TextInput::make('apelido')->label('Apelido')->maxLength(60),
-            TextInput::make('telefone')->label('Telefone')->tel()->maxLength(30),
+            TextInput::make('telefone')
+                ->label('Telefone')
+                ->tel()
+                ->maxLength(30)
+                ->rule(fn (?Atleta $record): Closure => function (string $attribute, mixed $value, Closure $fail) use ($record): void {
+                    $telefone = Telefone::normalizar(is_string($value) ? $value : null);
+
+                    if ($telefone === null) {
+                        return;
+                    }
+
+                    $existe = Usuario::query()
+                        ->where('telefone', $telefone)
+                        ->when($record?->usuario_id, fn ($query, $usuarioId) => $query->whereKeyNot($usuarioId))
+                        ->exists();
+
+                    if ($existe) {
+                        $fail('Este telefone já está em uso.');
+                    }
+                }),
+            TextInput::make('password')
+                ->label('Senha')
+                ->password()
+                ->revealable()
+                ->required(fn (string $operation): bool => $operation === 'create')
+                ->dehydrated(fn (?string $state): bool => filled($state))
+                ->helperText('Na edição, deixe em branco para manter a senha.'),
             Toggle::make('ativo')->label('Ativo')->default(true),
         ]);
     }
@@ -50,10 +89,12 @@ class AtletaResource extends Resource
             ->columns([
                 TextColumn::make('nome')->label('Nome')->searchable()->sortable(),
                 TextColumn::make('apelido')->label('Apelido')->searchable(),
-                TextColumn::make('telefone')->label('Telefone'),
+                TextColumn::make('usuario.email')->label('E-mail')->searchable(),
+                TextColumn::make('telefone')->label('Telefone')->searchable(),
                 IconColumn::make('ativo')->label('Ativo')->boolean(),
             ])
             ->defaultSort('nome')
+            ->modifyQueryUsing(fn ($query) => $query->with('usuario'))
             ->recordUrl(fn (Atleta $record): string => static::getUrl('view', ['record' => $record]))
             ->recordActions([
                 ViewAction::make()->label('Histórico'),

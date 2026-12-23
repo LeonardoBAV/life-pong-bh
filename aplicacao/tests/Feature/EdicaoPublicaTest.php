@@ -22,7 +22,7 @@ class EdicaoPublicaTest extends TestCase
 
     public function test_visitante_ve_inscricoes_grupos_e_draw_sem_acoes_de_edicao(): void
     {
-        $admin = Usuario::query()->where('email', 'admin@lifepongbh.test')->firstOrFail();
+        $admin = Usuario::query()->where('email', 'leobav1988@gmail.com')->firstOrFail();
         $ciclo = app(CicloEdicao::class);
         $edicao = $ciclo->criar([
             'data' => '2026-12-18',
@@ -32,7 +32,11 @@ class EdicaoPublicaTest extends TestCase
         $ciclo->abrirInscricoes($edicao);
 
         foreach (['Lia Prado', 'Ana Lima', 'Bruno Costa', 'Caio Dias'] as $nome) {
-            $atleta = Atleta::query()->create(['nome' => $nome, 'ativo' => true]);
+            $atleta = Atleta::factory()->create([
+                'nome' => $nome,
+                'apelido' => $nome === 'Lia Prado' ? 'Lili' : null,
+                'ativo' => true,
+            ]);
             $ciclo->inscrever($edicao->fresh(), $atleta, StatusInscricao::Confirmado);
         }
 
@@ -48,6 +52,7 @@ class EdicaoPublicaTest extends TestCase
             ->assertOk()
             ->assertSee('Inscrições')
             ->assertSee('Lia Prado')
+            ->assertSee('Lili')
             ->assertSee('Life Pong')
             ->assertDontSee('Cadastrar atleta')
             ->assertDontSee('Remover selecionados')
@@ -70,7 +75,7 @@ class EdicaoPublicaTest extends TestCase
 
     public function test_visitante_consulta_historico_publico_do_atleta(): void
     {
-        $atleta = Atleta::query()->create(['nome' => 'Lia Prado', 'ativo' => true]);
+        $atleta = Atleta::factory()->create(['nome' => 'Lia Prado', 'ativo' => true]);
 
         $this->get('/atletas/'.$atleta->id)
             ->assertOk()
@@ -100,7 +105,7 @@ class EdicaoPublicaTest extends TestCase
             'max_jogadores' => 8,
         ]);
         $ciclo->abrirInscricoes($edicao);
-        $atleta = Atleta::query()->create([
+        $atleta = Atleta::factory()->create([
             'nome' => "O'Reilly <script>alert('xss')</script>",
             'ativo' => true,
         ]);

@@ -32,7 +32,7 @@ class LandingPageTest extends TestCase
         $nomes = ['Marina Alves', 'Pedro Henrique', 'Camila Rocha', 'Lia Prado', 'Ana Lima', 'Bruno Costa'];
 
         foreach ($nomes as $indice => $nome) {
-            $atleta = Atleta::query()->create(['nome' => $nome, 'ativo' => true]);
+            $atleta = Atleta::factory()->create(['nome' => $nome, 'ativo' => true]);
             $this->pontuar($atleta, $indice + 1, now()->subWeeks($indice)->toDateString(), 60 - ($indice * 5));
         }
 
@@ -58,7 +58,7 @@ class LandingPageTest extends TestCase
         $this->travelTo('2026-12-18');
 
         for ($i = 1; $i <= 11; $i++) {
-            $atleta = Atleta::query()->create(['nome' => 'Rankeado '.str_pad((string) $i, 2, '0', STR_PAD_LEFT), 'ativo' => true]);
+            $atleta = Atleta::factory()->create(['nome' => 'Rankeado '.str_pad((string) $i, 2, '0', STR_PAD_LEFT), 'ativo' => true]);
             $this->pontuar($atleta, $i, now()->subWeeks($i)->toDateString(), 80 - $i);
         }
 
@@ -116,11 +116,11 @@ class LandingPageTest extends TestCase
         $ciclo->abrirInscricoes($edicao);
 
         foreach (['Lia Prado', 'Ana Lima', 'Bruno Costa'] as $nome) {
-            $atleta = Atleta::query()->create(['nome' => $nome, 'ativo' => true]);
+            $atleta = Atleta::factory()->create(['nome' => $nome, 'ativo' => true]);
             $ciclo->inscrever($edicao->fresh(), $atleta, StatusInscricao::Confirmado);
         }
 
-        $ausente = Atleta::query()->create(['nome' => 'Caio Dias', 'ativo' => true]);
+        $ausente = Atleta::factory()->create(['nome' => 'Caio Dias', 'ativo' => true]);
         $ciclo->inscrever($edicao->fresh(), $ausente, StatusInscricao::Ausente);
 
         $this->get('/')
@@ -134,7 +134,7 @@ class LandingPageTest extends TestCase
     {
         $this->travelTo('2026-12-18');
 
-        $atleta = Atleta::query()->create([
+        $atleta = Atleta::factory()->create([
             'nome' => "O'Reilly <script>alert('xss')</script>",
             'ativo' => true,
         ]);

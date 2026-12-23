@@ -2,12 +2,12 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Auth\Login;
 use App\Filament\IdentidadeVisual;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
-use Filament\Pages\Dashboard;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Widgets\AccountWidget;
@@ -26,17 +26,14 @@ class JogadorPanelProvider extends PanelProvider
             ->id('jogador')
             ->path('jogador')
             ->viteTheme('resources/css/filament/jogador/theme.css')
-            ->login()
-            ->brandName('Rachão da Life Pong BH')
+            ->login(Login::class)
+            ->brandName('Life Pong BH — Jogador')
             ->brandLogo(asset('images/logo-life-pong.png'))
             ->brandLogoHeight('2.4rem')
             ->favicon(asset('favicon.png'))
             ->colors(IdentidadeVisual::cores())
             ->discoverResources(in: app_path('Filament/Jogador/Resources'), for: 'App\Filament\Jogador\Resources')
             ->discoverPages(in: app_path('Filament/Jogador/Pages'), for: 'App\Filament\Jogador\Pages')
-            ->pages([
-                Dashboard::class,
-            ])
             ->discoverWidgets(in: app_path('Filament/Jogador/Widgets'), for: 'App\Filament\Jogador\Widgets')
             ->widgets([
                 AccountWidget::class,

@@ -2,6 +2,7 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Auth\Login;
 use App\Filament\IdentidadeVisual;
 use App\Http\Controllers\SumulasPdfController;
 use Filament\Http\Middleware\Authenticate;
@@ -29,7 +30,7 @@ class AdminPanelProvider extends PanelProvider
             ->id('admin')
             ->path('admin')
             ->viteTheme('resources/css/filament/admin/theme.css')
-            ->login()
+            ->login(Login::class)
             ->brandName('Life Pong BH — Admin')
             ->brandLogo(asset('images/logo-life-pong.png'))
             ->brandLogoHeight('2.4rem')

@@ -28,9 +28,9 @@ class RankingPageTest extends TestCase
     {
         $this->travelTo('2026-12-18');
 
-        $ouro = Atleta::query()->create(['nome' => 'Marina Alves', 'ativo' => true]);
-        $prata = Atleta::query()->create(['nome' => 'Pedro Henrique', 'ativo' => true]);
-        $bronze = Atleta::query()->create(['nome' => 'Camila Rocha', 'ativo' => true]);
+        $ouro = Atleta::factory()->create(['nome' => 'Marina Alves', 'ativo' => true]);
+        $prata = Atleta::factory()->create(['nome' => 'Pedro Henrique', 'ativo' => true]);
+        $bronze = Atleta::factory()->create(['nome' => 'Camila Rocha', 'ativo' => true]);
 
         $this->pontuar($ouro, 1, '2026-12-18', 40);
         $this->pontuar($prata, 2, '2026-12-17', 30);
@@ -42,7 +42,7 @@ class RankingPageTest extends TestCase
 
         $this->pontuar($ouro, 99, '2026-01-02', 500);
 
-        $admin = Usuario::query()->where('email', 'admin@lifepongbh.test')->firstOrFail();
+        $admin = Usuario::query()->where('email', 'leobav1988@gmail.com')->firstOrFail();
 
         $this->actingAs($admin)
             ->get('/admin/ranking')
@@ -69,10 +69,10 @@ class RankingPageTest extends TestCase
     {
         $this->travelTo('2026-12-18');
 
-        $atleta = Atleta::query()->create(['nome' => 'Lia Prado', 'ativo' => true]);
+        $atleta = Atleta::factory()->create(['nome' => 'Lia Prado', 'ativo' => true]);
         $this->pontuar($atleta, 4, '2026-12-18', 25);
 
-        $jogador = Usuario::factory()->create();
+        $jogador = $atleta->usuario()->firstOrFail();
 
         $this->actingAs($jogador)
             ->get('/jogador/ranking')
@@ -86,13 +86,13 @@ class RankingPageTest extends TestCase
     {
         $this->travelTo('2026-12-18');
 
-        $atleta = Atleta::query()->create([
+        $atleta = Atleta::factory()->create([
             'nome' => "O'Reilly <script>alert('xss')</script>",
             'ativo' => true,
         ]);
         $this->pontuar($atleta, 5, '2026-12-18', 15);
 
-        $admin = Usuario::query()->where('email', 'admin@lifepongbh.test')->firstOrFail();
+        $admin = Usuario::query()->where('email', 'leobav1988@gmail.com')->firstOrFail();
 
         $this->actingAs($admin)
             ->get('/admin/ranking')

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Database\Factories\UsuarioFactory;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Models\Contracts\HasName;
 use Filament\Panel;
@@ -12,11 +13,11 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-#[Fillable(['name', 'email', 'password', 'admin'])]
+#[Fillable(['name', 'email', 'telefone', 'password', 'admin'])]
 #[Hidden(['password', 'remember_token'])]
 class Usuario extends Authenticatable implements FilamentUser, HasName
 {
-    /** @use HasFactory<\Database\Factories\UsuarioFactory> */
+    /** @use HasFactory<UsuarioFactory> */
     use HasFactory, Notifiable;
 
     protected $table = 'users';
@@ -27,7 +28,11 @@ class Usuario extends Authenticatable implements FilamentUser, HasName
             return (bool) $this->admin;
         }
 
-        return true;
+        if ($panel->getId() === 'jogador') {
+            return $this->atleta()->exists();
+        }
+
+        return false;
     }
 
     public function getFilamentName(): string

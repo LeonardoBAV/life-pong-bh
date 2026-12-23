@@ -101,6 +101,10 @@ trait ControlaEdicao
 
     public function eAdmin(): bool
     {
+        if (! method_exists(static::class, 'getResource')) {
+            return false;
+        }
+
         return static::getResource() === EdicaoResource::class;
     }
 
@@ -179,8 +183,21 @@ trait ControlaEdicao
             ->visible(fn (): bool => $this->podeAlterarInscricoes())
             ->schema([
                 TextInput::make('nome')->label('Nome')->required()->maxLength(120),
+                TextInput::make('email')
+                    ->label('E-mail')
+                    ->email()
+                    ->maxLength(160)
+                    ->helperText('Opcional. O atleta entra com o e-mail ou o telefone, quando um dos dois estiver cadastrado.'),
                 TextInput::make('apelido')->label('Apelido')->maxLength(60),
-                TextInput::make('telefone')->label('Telefone')->tel()->maxLength(30),
+                TextInput::make('telefone')
+                    ->label('Telefone')
+                    ->tel()
+                    ->maxLength(30),
+                TextInput::make('password')
+                    ->label('Senha')
+                    ->password()
+                    ->revealable()
+                    ->required(),
                 Select::make('status')
                     ->label('Presença')
                     ->options([
@@ -446,8 +463,8 @@ trait ControlaEdicao
                 if ($partida === null) {
                     return [];
                 }
-                $nomeA = $partida->atletaA?->nomeExibicao() ?? 'Atleta A';
-                $nomeB = $partida->atletaB?->nomeExibicao() ?? 'Atleta B';
+                $nomeA = $partida->atletaA?->nomeNaSumula() ?? 'Atleta A';
+                $nomeB = $partida->atletaB?->nomeNaSumula() ?? 'Atleta B';
                 $apagaChave = $partida->fase === FasePartida::Grupos
                     && Partida::query()
                         ->where('edicao_id', $partida->edicao_id)
@@ -740,7 +757,10 @@ trait ControlaEdicao
             return null;
         }
 
-        return Partida::query()->with(['sets', 'atletaA', 'atletaB'])->find($id);
+        return Partida::query()
+            ->with(['sets', 'atletaA', 'atletaB'])
+            ->where('edicao_id', $this->getRecord()->id)
+            ->find($id);
     }
 
     private function podeEditar(Partida $partida): bool

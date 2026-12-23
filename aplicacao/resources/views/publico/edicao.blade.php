@@ -57,7 +57,12 @@
                                 <tr>
                                     <td data-rotulo="Inscrito às">{{ $inscricao['inscritoEm'] ?: '—' }}</td>
                                     <td data-rotulo="Atleta">
-                                        <a href="{{ route('atletas.show', $inscricao['atletaId']) }}">{{ $inscricao['nome'] }}</a>
+                                        <span class="lp-atleta-nome">
+                                            <a href="{{ route('atletas.show', $inscricao['atletaId']) }}">{{ $inscricao['nome'] }}</a>
+                                            @if (filled($inscricao['apelido'] ?? null))
+                                                <small>{{ $inscricao['apelido'] }}</small>
+                                            @endif
+                                        </span>
                                     </td>
                                     <td data-rotulo="Presença">
                                         <span @class(['lp-selo', 'ok' => $inscricao['confirmado']])>{{ $inscricao['status'] }}</span>

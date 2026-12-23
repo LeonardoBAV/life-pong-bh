@@ -2,7 +2,10 @@
 
 namespace App\Models;
 
+use App\Dominio\RegraDeJogo;
+use Database\Factories\AtletaFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -10,7 +13,19 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 #[Fillable(['usuario_id', 'nome', 'apelido', 'telefone', 'ativo'])]
 class Atleta extends Model
 {
+    /** @use HasFactory<AtletaFactory> */
+    use HasFactory;
+
     protected $table = 'atletas';
+
+    protected static function booted(): void
+    {
+        static::saving(function (Atleta $atleta): void {
+            if (! $atleta->usuario_id) {
+                throw new RegraDeJogo('Todo atleta precisa de um usuário.');
+            }
+        });
+    }
 
     public function usuario(): BelongsTo
     {
@@ -34,6 +49,11 @@ class Atleta extends Model
         }
 
         return $this->nome;
+    }
+
+    public function nomeNaSumula(): string
+    {
+        return filled($this->apelido) ? (string) $this->apelido : $this->nome;
     }
 
     protected function casts(): array

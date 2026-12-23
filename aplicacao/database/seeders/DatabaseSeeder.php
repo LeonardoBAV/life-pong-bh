@@ -13,10 +13,10 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         Usuario::query()->updateOrCreate(
-            ['email' => 'admin@lifepongbh.test'],
+            ['email' => 'leobav1988@gmail.com'],
             [
                 'name' => 'Admin Life Pong',
-                'password' => 'lifepong',
+                'password' => '12345678',
                 'admin' => true,
             ],
         );

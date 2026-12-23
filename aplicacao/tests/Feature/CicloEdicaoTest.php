@@ -39,8 +39,8 @@ class CicloEdicaoTest extends TestCase
 
     public function test_admin_leva_doze_atletas_ate_o_campeao(): void
     {
-        $admin = Usuario::query()->where('email', 'admin@lifepongbh.test')->firstOrFail();
-        $atletas = collect(range(1, 12))->map(fn (int $i): Atleta => Atleta::query()->create([
+        $admin = Usuario::query()->where('email', 'leobav1988@gmail.com')->firstOrFail();
+        $atletas = collect(range(1, 12))->map(fn (int $i): Atleta => Atleta::factory()->create([
             'nome' => "Atleta {$i}",
             'ativo' => true,
         ]));
@@ -48,7 +48,7 @@ class CicloEdicaoTest extends TestCase
         $jogador = Usuario::factory()->create(['name' => 'Jogador']);
         $intruso = Usuario::factory()->create(['name' => 'Intruso']);
         $atletas[0]->update(['usuario_id' => $jogador->id]);
-        Atleta::query()->create(['nome' => 'Fora', 'usuario_id' => $intruso->id, 'ativo' => true]);
+        Atleta::factory()->create(['nome' => 'Fora', 'usuario_id' => $intruso->id, 'ativo' => true]);
 
         $edicao = $this->ciclo->criar([
             'data' => '2026-12-18',
@@ -117,7 +117,7 @@ class CicloEdicaoTest extends TestCase
 
     public function test_ranking_soma_so_as_oito_maiores_validas(): void
     {
-        $atleta = Atleta::query()->create(['nome' => 'Ana', 'ativo' => true]);
+        $atleta = Atleta::factory()->create(['nome' => 'Ana', 'ativo' => true]);
         $rachao = Rachao::atual();
 
         for ($i = 0; $i < 16; $i++) {
@@ -179,7 +179,7 @@ class CicloEdicaoTest extends TestCase
         $this->ciclo->abrirInscricoes($edicao);
 
         for ($indice = 1; $indice <= 4; $indice++) {
-            $atleta = Atleta::query()->create(['nome' => 'Troca '.$indice, 'ativo' => true]);
+            $atleta = Atleta::factory()->create(['nome' => 'Troca '.$indice, 'ativo' => true]);
             $this->ciclo->inscrever($edicao, $atleta, StatusInscricao::Confirmado);
         }
 
@@ -220,6 +220,8 @@ class CicloEdicaoTest extends TestCase
         $inscricao = $this->ciclo->cadastrarEInscrever($edicao, [
             'nome' => 'Nina Costa',
             'apelido' => 'Nina',
+            'email' => 'nina@lifepongbh.test',
+            'password' => 'senha-nina',
         ], StatusInscricao::Confirmado);
 
         $this->assertSame('Nina Costa', $inscricao->atleta->nome);
@@ -234,7 +236,7 @@ class CicloEdicaoTest extends TestCase
     public function test_inscrever_depois_do_sorteio_desfaz_os_grupos(): void
     {
         $edicao = $this->edicaoSorteada();
-        $novo = Atleta::query()->create(['nome' => 'Extra', 'ativo' => true]);
+        $novo = Atleta::factory()->create(['nome' => 'Extra', 'ativo' => true]);
 
         $this->ciclo->inscrever($edicao->fresh(), $novo, StatusInscricao::Confirmado);
 
@@ -259,14 +261,14 @@ class CicloEdicaoTest extends TestCase
 
     public function test_placar_impede_nova_inscricao_e_desfazer_sorteio(): void
     {
-        $admin = Usuario::query()->where('email', 'admin@lifepongbh.test')->firstOrFail();
+        $admin = Usuario::query()->where('email', 'leobav1988@gmail.com')->firstOrFail();
         $edicao = $this->edicaoSorteada();
         $edicao = $this->ciclo->confirmarGrupos($edicao);
         $edicao = $this->ciclo->iniciarFaseGrupos($edicao);
         $partida = $edicao->partidas()->where('fase', FasePartida::Grupos)->firstOrFail();
         $this->ciclo->lancarSumula($admin, $partida, ['sets' => $this->tresAZero()]);
 
-        $novo = Atleta::query()->create(['nome' => 'Extra', 'ativo' => true]);
+        $novo = Atleta::factory()->create(['nome' => 'Extra', 'ativo' => true]);
 
         try {
             $this->ciclo->inscrever($edicao->fresh(), $novo, StatusInscricao::Confirmado);
@@ -290,7 +292,7 @@ class CicloEdicaoTest extends TestCase
 
     public function test_botoes_de_sorteio_ficam_na_aba_de_grupos(): void
     {
-        $admin = Usuario::query()->where('email', 'admin@lifepongbh.test')->firstOrFail();
+        $admin = Usuario::query()->where('email', 'leobav1988@gmail.com')->firstOrFail();
         $edicao = $this->edicaoSorteada();
 
         $this->actingAs($admin)
@@ -309,7 +311,7 @@ class CicloEdicaoTest extends TestCase
 
     public function test_edicao_nova_mostra_sorteio_na_aba_de_grupos(): void
     {
-        $admin = Usuario::query()->where('email', 'admin@lifepongbh.test')->firstOrFail();
+        $admin = Usuario::query()->where('email', 'leobav1988@gmail.com')->firstOrFail();
         $edicao = $this->ciclo->criar([
             'data' => '2027-01-15',
             'max_jogadores' => 8,
@@ -318,7 +320,7 @@ class CicloEdicaoTest extends TestCase
         foreach (range(1, 4) as $i) {
             $this->ciclo->inscrever(
                 $edicao,
-                Atleta::query()->create(['nome' => "Novo {$i}", 'ativo' => true]),
+                Atleta::factory()->create(['nome' => "Novo {$i}", 'ativo' => true]),
                 StatusInscricao::Confirmado,
             );
         }
@@ -341,7 +343,7 @@ class CicloEdicaoTest extends TestCase
 
     public function test_reabre_inscricoes_quando_ainda_nao_houve_sorteio(): void
     {
-        $admin = Usuario::query()->where('email', 'admin@lifepongbh.test')->firstOrFail();
+        $admin = Usuario::query()->where('email', 'leobav1988@gmail.com')->firstOrFail();
         $edicao = $this->ciclo->criar([
             'data' => '2027-01-22',
             'max_jogadores' => 8,
@@ -351,7 +353,7 @@ class CicloEdicaoTest extends TestCase
         foreach (range(1, 4) as $i) {
             $this->ciclo->inscrever(
                 $edicao,
-                Atleta::query()->create(['nome' => "Reabre {$i}", 'ativo' => true]),
+                Atleta::factory()->create(['nome' => "Reabre {$i}", 'ativo' => true]),
                 StatusInscricao::Confirmado,
             );
         }
@@ -383,7 +385,7 @@ class CicloEdicaoTest extends TestCase
 
     public function test_card_do_jogo_mostra_sets_ganhos(): void
     {
-        $admin = Usuario::query()->where('email', 'admin@lifepongbh.test')->firstOrFail();
+        $admin = Usuario::query()->where('email', 'leobav1988@gmail.com')->firstOrFail();
         $edicao = $this->edicaoSorteada();
         $edicao = $this->ciclo->confirmarGrupos($edicao);
         $edicao = $this->ciclo->iniciarFaseGrupos($edicao);
@@ -412,7 +414,7 @@ class CicloEdicaoTest extends TestCase
         $edicao = $this->ciclo->abrirInscricoes($edicao);
 
         foreach (range(1, 3) as $i) {
-            $this->ciclo->inscrever($edicao, Atleta::query()->create(['nome' => "P{$i}", 'ativo' => true]), StatusInscricao::Confirmado);
+            $this->ciclo->inscrever($edicao, Atleta::factory()->create(['nome' => "P{$i}", 'ativo' => true]), StatusInscricao::Confirmado);
         }
 
         $this->expectException(RegraDeJogo::class);
@@ -433,7 +435,7 @@ class CicloEdicaoTest extends TestCase
         foreach (range(1, 4) as $i) {
             $this->ciclo->inscrever(
                 $edicao,
-                Atleta::query()->create(['nome' => "Sorteado {$i}", 'ativo' => true]),
+                Atleta::factory()->create(['nome' => "Sorteado {$i}", 'ativo' => true]),
                 StatusInscricao::Confirmado,
             );
         }

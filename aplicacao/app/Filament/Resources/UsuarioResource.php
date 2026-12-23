@@ -3,11 +3,11 @@
 namespace App\Filament\Resources;
 
 use App\Filament\Resources\UsuarioResource\Pages;
-use App\Models\Atleta;
 use App\Models\Usuario;
+use App\Support\Telefone;
 use BackedEnum;
+use Closure;
 use Filament\Actions\EditAction;
-use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Resources\Resource;
@@ -39,20 +39,48 @@ class UsuarioResource extends Resource
     {
         return $schema->components([
             TextInput::make('name')->label('Nome')->required()->maxLength(120),
-            TextInput::make('email')->label('E-mail')->email()->required()->maxLength(160)->unique(ignoreRecord: true),
+            TextInput::make('email')
+                ->label('E-mail')
+                ->email()
+                ->maxLength(160)
+                ->requiredWithout('telefone')
+                ->unique(ignoreRecord: true)
+                ->validationMessages([
+                    'required_without' => 'Informe o e-mail ou o telefone.',
+                ])
+                ->helperText('Informe o e-mail ou o telefone para o login.'),
+            TextInput::make('telefone')
+                ->label('Telefone')
+                ->tel()
+                ->maxLength(30)
+                ->requiredWithout('email')
+                ->validationMessages([
+                    'required_without' => 'Informe o e-mail ou o telefone.',
+                ])
+                ->rule(fn (?Usuario $record): Closure => function (string $attribute, mixed $value, Closure $fail) use ($record): void {
+                    $telefone = Telefone::normalizar(is_string($value) ? $value : null);
+
+                    if ($telefone === null) {
+                        return;
+                    }
+
+                    $existe = Usuario::query()
+                        ->where('telefone', $telefone)
+                        ->when($record?->id, fn ($query, $usuarioId) => $query->whereKeyNot($usuarioId))
+                        ->exists();
+
+                    if ($existe) {
+                        $fail('Este telefone já está em uso.');
+                    }
+                }),
             TextInput::make('password')
                 ->label('Senha')
                 ->password()
                 ->revealable()
                 ->required(fn (string $operation): bool => $operation === 'create')
                 ->dehydrated(fn (?string $state): bool => filled($state))
-                ->helperText('No edição, deixe em branco para manter a senha.'),
+                ->helperText('Na edição, deixe em branco para manter a senha.'),
             Toggle::make('admin')->label('Admin')->helperText('Só admin entra no painel de administração.'),
-            Select::make('atleta_id')
-                ->label('Atleta ligado')
-                ->searchable()
-                ->options(fn (): array => Atleta::query()->orderBy('nome')->pluck('nome', 'id')->all())
-                ->helperText('Um usuário liga a no máximo um atleta. A súmula do jogador vale só para os jogos desse atleta.'),
         ]);
     }
 
@@ -62,6 +90,7 @@ class UsuarioResource extends Resource
             ->columns([
                 TextColumn::make('name')->label('Nome')->searchable()->sortable(),
                 TextColumn::make('email')->label('E-mail')->searchable(),
+                TextColumn::make('telefone')->label('Telefone')->searchable(),
                 IconColumn::make('admin')->label('Admin')->boolean(),
                 TextColumn::make('atleta.nome')->label('Atleta'),
             ])

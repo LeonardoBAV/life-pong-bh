@@ -81,7 +81,7 @@ class GeradorPdfSumulas
     {
         $atleta = $lado === 'A' ? $partida->atletaA : $partida->atletaB;
 
-        return $atleta?->nome ?? '—';
+        return $atleta?->nomeNaSumula() ?? '—';
     }
 
     private function cabecalho(Edicao $edicao, int $pagina, int $total): void

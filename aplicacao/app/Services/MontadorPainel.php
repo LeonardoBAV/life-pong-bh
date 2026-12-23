@@ -69,6 +69,7 @@ class MontadorPainel
                     'id' => $inscricao->id,
                     'atletaId' => $inscricao->atleta_id,
                     'nome' => $inscricao->atleta->nome,
+                    'apelido' => $inscricao->atleta->apelido,
                     'status' => $inscricao->status->label(),
                     'confirmado' => $inscricao->status->value === 'confirmado',
                     'inscritoEm' => $inscricao->created_at?->timezone('America/Sao_Paulo')->format('H:i'),
@@ -78,6 +79,54 @@ class MontadorPainel
             'grupos' => $edicao->grupos->sortBy('letra')->map(fn (Grupo $grupo): array => $this->grupo($grupo, $admin))->values()->all(),
             'draw' => $this->draw($edicao),
         ];
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    public function sumulasDoAtleta(Edicao $edicao, ?int $atletaId): array
+    {
+        if ($atletaId === null) {
+            return [];
+        }
+
+        $edicao->loadMissing([
+            'partidas.sets',
+            'partidas.atletaA',
+            'partidas.atletaB',
+            'partidas.grupo',
+        ]);
+
+        return $edicao->partidas
+            ->filter(fn (Partida $partida): bool => $partida->atleta_a_id === $atletaId || $partida->atleta_b_id === $atletaId)
+            ->sort(function (Partida $a, Partida $b): int {
+                $faseA = $a->fase === FasePartida::Grupos ? 0 : 1;
+                $faseB = $b->fase === FasePartida::Grupos ? 0 : 1;
+
+                return [$faseA, $a->rodada ?? 0, $a->slot ?? 0, $a->id]
+                    <=> [$faseB, $b->rodada ?? 0, $b->slot ?? 0, $b->id];
+            })
+            ->map(fn (Partida $partida): array => [
+                'id' => $partida->id,
+                'fase' => $partida->fase === FasePartida::Grupos
+                    ? 'Grupo '.($partida->grupo?->letra ?? '')
+                    : $partida->fase->label(),
+                'atletaAId' => $partida->atleta_a_id,
+                'atletaBId' => $partida->atleta_b_id,
+                'nomeA' => $partida->atletaA?->nomeExibicao() ?? 'Aguardando',
+                'nomeB' => $partida->status === StatusPartida::Bye
+                    ? 'Folga'
+                    : ($partida->atletaB?->nomeExibicao() ?? 'Aguardando'),
+                'placar' => $this->placar($partida),
+                'bye' => $partida->status === StatusPartida::Bye,
+                'sets' => $partida->sets->sortBy('numero')->map(fn ($set): array => [
+                    'numero' => $set->numero,
+                    'pontosA' => $set->pontos_a,
+                    'pontosB' => $set->pontos_b,
+                ])->values()->all(),
+            ])
+            ->values()
+            ->all();
     }
 
     /**

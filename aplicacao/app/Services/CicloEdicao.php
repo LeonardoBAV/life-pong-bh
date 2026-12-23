@@ -180,23 +180,12 @@ class CicloEdicao
     }
 
     /**
-     * @param  array{nome: string, apelido?: string|null, telefone?: string|null}  $dados
+     * @param  array{nome: string, apelido?: string|null, email?: string|null, telefone?: string|null, password?: string|null}  $dados
      */
     public function cadastrarEInscrever(Edicao $edicao, array $dados, StatusInscricao $status): Inscricao
     {
         return DB::transaction(function () use ($edicao, $dados, $status): Inscricao {
-            $nome = trim($dados['nome']);
-
-            if ($nome === '') {
-                throw new RegraDeJogo('Informe o nome do atleta.');
-            }
-
-            $atleta = Atleta::query()->create([
-                'nome' => $nome,
-                'apelido' => filled($dados['apelido'] ?? null) ? trim((string) $dados['apelido']) : null,
-                'telefone' => filled($dados['telefone'] ?? null) ? trim((string) $dados['telefone']) : null,
-                'ativo' => true,
-            ]);
+            $atleta = app(CadastroAtleta::class)->criar($dados);
 
             return $this->inscrever($edicao, $atleta, $status);
         });

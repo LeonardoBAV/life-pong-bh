@@ -17,6 +17,8 @@ export default defineConfig({
         tailwindcss(),
     ],
     server: {
+        port: 5174,
+        strictPort: false,
         watch: {
             ignored: ['**/storage/framework/views/**'],
         },

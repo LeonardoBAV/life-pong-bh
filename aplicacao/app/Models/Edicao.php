@@ -45,6 +45,16 @@ class Edicao extends Model
         return 'Edição '.$this->numero.' · '.$this->data->format('d/m/Y');
     }
 
+    public static function doDia(?string $hoje = null): ?self
+    {
+        return static::query()
+            ->whereDate('data', $hoje ?? now()->toDateString())
+            ->where('status', '!=', StatusEdicao::Cancelada)
+            ->orderByDesc('numero')
+            ->orderByDesc('id')
+            ->first();
+    }
+
     protected function casts(): array
     {
         return [
