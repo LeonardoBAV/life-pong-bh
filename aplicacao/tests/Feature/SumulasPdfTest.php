@@ -26,7 +26,7 @@ class SumulasPdfTest extends TestCase
 
     public function test_admin_baixa_pdf_com_sumulas_em_branco_dos_grupos_definidos(): void
     {
-        $admin = Usuario::query()->where('email', 'leobav1988@gmail.com')->firstOrFail();
+        $admin = Usuario::query()->where('email', 'admin@lifepongbh.com')->firstOrFail();
         $edicao = $this->edicaoComGruposDefinidos(['Lia Prado', 'Ana Lima', 'Bruno Costa', 'Caio Dias']);
 
         $resposta = $this->actingAs($admin)
@@ -51,7 +51,7 @@ class SumulasPdfTest extends TestCase
 
     public function test_pdf_das_sumulas_usa_o_apelido_quando_o_atleta_tem_apelido(): void
     {
-        $admin = Usuario::query()->where('email', 'leobav1988@gmail.com')->firstOrFail();
+        $admin = Usuario::query()->where('email', 'admin@lifepongbh.com')->firstOrFail();
         $ciclo = app(CicloEdicao::class);
         $edicao = $ciclo->criar([
             'data' => '2026-12-18',
@@ -92,7 +92,7 @@ class SumulasPdfTest extends TestCase
 
     public function test_botao_gerar_pdf_aparece_na_aba_de_grupos_definidos(): void
     {
-        $admin = Usuario::query()->where('email', 'leobav1988@gmail.com')->firstOrFail();
+        $admin = Usuario::query()->where('email', 'admin@lifepongbh.com')->firstOrFail();
         $edicao = $this->edicaoComGruposDefinidos(['Lia Prado', 'Ana Lima', 'Bruno Costa', 'Caio Dias']);
 
         Livewire::actingAs($admin)
@@ -104,7 +104,7 @@ class SumulasPdfTest extends TestCase
 
     public function test_botao_gerar_pdf_nao_aparece_antes_de_confirmar_os_grupos(): void
     {
-        $admin = Usuario::query()->where('email', 'leobav1988@gmail.com')->firstOrFail();
+        $admin = Usuario::query()->where('email', 'admin@lifepongbh.com')->firstOrFail();
         $ciclo = app(CicloEdicao::class);
         $edicao = $ciclo->criar([
             'data' => '2026-12-18',
@@ -144,7 +144,7 @@ class SumulasPdfTest extends TestCase
 
     public function test_pdf_das_sumulas_fica_indisponivel_depois_de_iniciar_a_fase_de_grupos(): void
     {
-        $admin = Usuario::query()->where('email', 'leobav1988@gmail.com')->firstOrFail();
+        $admin = Usuario::query()->where('email', 'admin@lifepongbh.com')->firstOrFail();
         $edicao = $this->edicaoComGruposDefinidos(['Lia Prado', 'Ana Lima', 'Bruno Costa', 'Caio Dias']);
         $edicao = app(CicloEdicao::class)->iniciarFaseGrupos($edicao);
 

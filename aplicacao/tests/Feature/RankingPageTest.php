@@ -42,7 +42,7 @@ class RankingPageTest extends TestCase
 
         $this->pontuar($ouro, 99, '2026-01-02', 500);
 
-        $admin = Usuario::query()->where('email', 'leobav1988@gmail.com')->firstOrFail();
+        $admin = Usuario::query()->where('email', 'admin@lifepongbh.com')->firstOrFail();
 
         $this->actingAs($admin)
             ->get('/admin/ranking')
@@ -92,7 +92,7 @@ class RankingPageTest extends TestCase
         ]);
         $this->pontuar($atleta, 5, '2026-12-18', 15);
 
-        $admin = Usuario::query()->where('email', 'leobav1988@gmail.com')->firstOrFail();
+        $admin = Usuario::query()->where('email', 'admin@lifepongbh.com')->firstOrFail();
 
         $this->actingAs($admin)
             ->get('/admin/ranking')

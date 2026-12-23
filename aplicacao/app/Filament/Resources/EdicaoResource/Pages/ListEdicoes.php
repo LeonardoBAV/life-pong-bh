@@ -13,7 +13,7 @@ class ListEdicoes extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
-            CreateAction::make()->label('Nova edição'),
+            CreateAction::make()->label('Novo rachão'),
         ];
     }
 }

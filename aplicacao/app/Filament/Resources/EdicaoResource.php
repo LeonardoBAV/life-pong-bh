@@ -27,11 +27,11 @@ class EdicaoResource extends Resource
 
     protected static ?string $slug = 'edicoes';
 
-    protected static ?string $modelLabel = 'edição';
+    protected static ?string $modelLabel = 'rachão';
 
-    protected static ?string $pluralModelLabel = 'edições';
+    protected static ?string $pluralModelLabel = 'rachões';
 
-    protected static ?string $navigationLabel = 'Edições';
+    protected static ?string $navigationLabel = 'Rachões';
 
     protected static ?int $navigationSort = 1;
 
@@ -41,11 +41,11 @@ class EdicaoResource extends Resource
     {
         return $schema->components([
             DatePicker::make('data')
-                ->label('Sexta-feira')
+                ->label('Data')
                 ->required()
                 ->native(true)
                 ->displayFormat('d/m/Y')
-                ->helperText('A data da edição é a sexta do rachão.'),
+                ->helperText('Data em que o rachão acontece.'),
             TextInput::make('max_jogadores')
                 ->label('Teto de confirmados')
                 ->numeric()

@@ -22,7 +22,7 @@ class EdicaoPublicaTest extends TestCase
 
     public function test_visitante_ve_inscricoes_grupos_e_draw_sem_acoes_de_edicao(): void
     {
-        $admin = Usuario::query()->where('email', 'leobav1988@gmail.com')->firstOrFail();
+        $admin = Usuario::query()->where('email', 'admin@lifepongbh.com')->firstOrFail();
         $ciclo = app(CicloEdicao::class);
         $edicao = $ciclo->criar([
             'data' => '2026-12-18',

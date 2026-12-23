@@ -57,10 +57,6 @@ class CicloEdicao
             $rachao = Rachao::atual();
             $data = Carbon::parse($dados['data'], 'America/Sao_Paulo')->toDateString();
 
-            if (! Carbon::parse($data, 'America/Sao_Paulo')->isFriday()) {
-                throw new RegraDeJogo('A data da edição precisa cair numa sexta-feira.');
-            }
-
             $max = (int) $dados['max_jogadores'];
 
             if ($max < 4) {
@@ -68,7 +64,7 @@ class CicloEdicao
             }
 
             if (Edicao::query()->where('rachao_id', $rachao->id)->whereDate('data', $data)->exists()) {
-                throw new RegraDeJogo('Já existe uma edição nesta sexta.');
+                throw new RegraDeJogo('Já existe uma edição nesta data.');
             }
 
             $numero = (int) ($dados['numero'] ?? ((int) $rachao->edicoes()->max('numero') + 1));
@@ -89,10 +85,6 @@ class CicloEdicao
     public function abrirInscricoes(Edicao $edicao): Edicao
     {
         $this->exigir($edicao, [StatusEdicao::Rascunho]);
-
-        if (! $edicao->data->timezone('America/Sao_Paulo')->isFriday()) {
-            throw new RegraDeJogo('A data da edição precisa cair numa sexta-feira.');
-        }
 
         $edicao->update(['status' => StatusEdicao::InscricoesAbertas]);
 

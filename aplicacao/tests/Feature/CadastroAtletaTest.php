@@ -128,7 +128,7 @@ class CadastroAtletaTest extends TestCase
 
     public function test_formulario_de_cadastro_mostra_apelido_entre_email_e_telefone(): void
     {
-        $admin = Usuario::query()->where('email', 'leobav1988@gmail.com')->firstOrFail();
+        $admin = Usuario::query()->where('email', 'admin@lifepongbh.com')->firstOrFail();
 
         $this->actingAs($admin)
             ->get('/admin/atletas/criar')
@@ -138,7 +138,7 @@ class CadastroAtletaTest extends TestCase
 
     public function test_admin_cadastra_atleta_pelo_painel_com_telefone(): void
     {
-        $admin = Usuario::query()->where('email', 'leobav1988@gmail.com')->firstOrFail();
+        $admin = Usuario::query()->where('email', 'admin@lifepongbh.com')->firstOrFail();
         Filament::setCurrentPanel('admin');
 
         Livewire::actingAs($admin)
@@ -160,7 +160,7 @@ class CadastroAtletaTest extends TestCase
 
     public function test_admin_cadastra_atleta_pelo_painel_so_com_nome_apelido_e_senha(): void
     {
-        $admin = Usuario::query()->where('email', 'leobav1988@gmail.com')->firstOrFail();
+        $admin = Usuario::query()->where('email', 'admin@lifepongbh.com')->firstOrFail();
         Filament::setCurrentPanel('admin');
 
         Livewire::actingAs($admin)
@@ -183,7 +183,7 @@ class CadastroAtletaTest extends TestCase
 
     public function test_admin_cadastra_atleta_no_evento_so_com_nome_apelido_e_senha(): void
     {
-        $admin = Usuario::query()->where('email', 'leobav1988@gmail.com')->firstOrFail();
+        $admin = Usuario::query()->where('email', 'admin@lifepongbh.com')->firstOrFail();
         $ciclo = app(CicloEdicao::class);
         $edicao = $ciclo->abrirInscricoes($ciclo->criar([
             'data' => '2027-01-15',

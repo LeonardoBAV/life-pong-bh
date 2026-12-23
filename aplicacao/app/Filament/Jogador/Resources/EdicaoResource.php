@@ -20,11 +20,11 @@ class EdicaoResource extends Resource
 
     protected static ?string $slug = 'edicoes';
 
-    protected static ?string $modelLabel = 'edição';
+    protected static ?string $modelLabel = 'rachão';
 
-    protected static ?string $pluralModelLabel = 'edições';
+    protected static ?string $pluralModelLabel = 'rachões';
 
-    protected static ?string $navigationLabel = 'Edições';
+    protected static ?string $navigationLabel = 'Rachões';
 
     protected static ?int $navigationSort = 1;
 

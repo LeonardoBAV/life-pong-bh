@@ -84,15 +84,15 @@ class LoginAtletaTest extends TestCase
     {
         $this->assertSame(1, Usuario::query()->count());
 
-        $admin = Usuario::query()->where('email', 'leobav1988@gmail.com')->firstOrFail();
+        $admin = Usuario::query()->where('email', 'admin@lifepongbh.com')->firstOrFail();
         $this->assertTrue($admin->admin);
 
         Filament::setCurrentPanel('admin');
 
         Livewire::test(Login::class)
             ->fillForm([
-                'email' => 'leobav1988@gmail.com',
-                'password' => '12345678',
+                'email' => 'admin@lifepongbh.com',
+                'password' => 'lifepongbh',
             ])
             ->call('authenticate')
             ->assertHasNoFormErrors();

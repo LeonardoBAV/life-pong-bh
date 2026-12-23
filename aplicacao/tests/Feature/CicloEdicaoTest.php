@@ -37,9 +37,23 @@ class CicloEdicaoTest extends TestCase
         $this->ciclo = app(CicloEdicao::class);
     }
 
+    public function test_cria_e_abre_inscricoes_em_dia_que_nao_e_sexta(): void
+    {
+        $edicao = $this->ciclo->criar([
+            'data' => '2026-12-19',
+            'max_jogadores' => 16,
+        ]);
+
+        $this->assertFalse($edicao->data->timezone('America/Sao_Paulo')->isFriday());
+
+        $edicao = $this->ciclo->abrirInscricoes($edicao);
+
+        $this->assertSame(StatusEdicao::InscricoesAbertas, $edicao->status);
+    }
+
     public function test_admin_leva_doze_atletas_ate_o_campeao(): void
     {
-        $admin = Usuario::query()->where('email', 'leobav1988@gmail.com')->firstOrFail();
+        $admin = Usuario::query()->where('email', 'admin@lifepongbh.com')->firstOrFail();
         $atletas = collect(range(1, 12))->map(fn (int $i): Atleta => Atleta::factory()->create([
             'nome' => "Atleta {$i}",
             'ativo' => true,
@@ -261,7 +275,7 @@ class CicloEdicaoTest extends TestCase
 
     public function test_placar_impede_nova_inscricao_e_desfazer_sorteio(): void
     {
-        $admin = Usuario::query()->where('email', 'leobav1988@gmail.com')->firstOrFail();
+        $admin = Usuario::query()->where('email', 'admin@lifepongbh.com')->firstOrFail();
         $edicao = $this->edicaoSorteada();
         $edicao = $this->ciclo->confirmarGrupos($edicao);
         $edicao = $this->ciclo->iniciarFaseGrupos($edicao);
@@ -292,7 +306,7 @@ class CicloEdicaoTest extends TestCase
 
     public function test_botoes_de_sorteio_ficam_na_aba_de_grupos(): void
     {
-        $admin = Usuario::query()->where('email', 'leobav1988@gmail.com')->firstOrFail();
+        $admin = Usuario::query()->where('email', 'admin@lifepongbh.com')->firstOrFail();
         $edicao = $this->edicaoSorteada();
 
         $this->actingAs($admin)
@@ -311,7 +325,7 @@ class CicloEdicaoTest extends TestCase
 
     public function test_edicao_nova_mostra_sorteio_na_aba_de_grupos(): void
     {
-        $admin = Usuario::query()->where('email', 'leobav1988@gmail.com')->firstOrFail();
+        $admin = Usuario::query()->where('email', 'admin@lifepongbh.com')->firstOrFail();
         $edicao = $this->ciclo->criar([
             'data' => '2027-01-15',
             'max_jogadores' => 8,
@@ -343,7 +357,7 @@ class CicloEdicaoTest extends TestCase
 
     public function test_reabre_inscricoes_quando_ainda_nao_houve_sorteio(): void
     {
-        $admin = Usuario::query()->where('email', 'leobav1988@gmail.com')->firstOrFail();
+        $admin = Usuario::query()->where('email', 'admin@lifepongbh.com')->firstOrFail();
         $edicao = $this->ciclo->criar([
             'data' => '2027-01-22',
             'max_jogadores' => 8,
@@ -385,7 +399,7 @@ class CicloEdicaoTest extends TestCase
 
     public function test_card_do_jogo_mostra_sets_ganhos(): void
     {
-        $admin = Usuario::query()->where('email', 'leobav1988@gmail.com')->firstOrFail();
+        $admin = Usuario::query()->where('email', 'admin@lifepongbh.com')->firstOrFail();
         $edicao = $this->edicaoSorteada();
         $edicao = $this->ciclo->confirmarGrupos($edicao);
         $edicao = $this->ciclo->iniciarFaseGrupos($edicao);
