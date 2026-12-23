@@ -94,7 +94,9 @@ class Login extends LoginBase
         return match ($this->papel()) {
             'admin' => 'Conta de quem organiza o rachão.',
             'jogador' => new HtmlString(
-                'Conta do atleta. Use o e-mail ou o telefone cadastrado. Ainda não tem conta? <a href="'.e(route('acesso.cadastro')).'">Cadastre-se</a>.'
+                '<span class="lp-login-intro">Conta do atleta. Use o e-mail ou o telefone cadastrado.</span>'
+                .'<span class="lp-login-cadastro-cta">Ainda não tem conta? '
+                .'<a class="lp-login-cadastro-link" href="'.e(route('acesso.cadastro')).'">Cadastre-se aqui</a></span>'
             ),
             default => parent::getSubheading(),
         };

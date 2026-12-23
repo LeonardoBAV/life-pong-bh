@@ -27,7 +27,8 @@ class LoginAtletaTest extends TestCase
             ->assertSee('E-mail ou telefone')
             ->assertSee('Login do atleta')
             ->assertSee('Conta do atleta. Use o e-mail ou o telefone cadastrado.')
-            ->assertSee('Cadastre-se')
+            ->assertSee('Cadastre-se aqui')
+            ->assertSee('lp-login-cadastro-link', false)
             ->assertSee('Life Pong BH — Atleta')
             ->assertDontSee('Login do administrador');
 

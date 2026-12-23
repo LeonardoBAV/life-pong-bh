@@ -84,3 +84,32 @@
 .fi-sidebar-item.fi-active > .fi-sidebar-item-btn > .fi-sidebar-item-label {
     color: var(--lp-destaque-texto);
 }
+
+.fi-simple-layout .lp-login-intro {
+    display: block;
+}
+
+.fi-simple-layout .lp-login-cadastro-cta {
+    display: block;
+    margin-top: 0.85rem;
+    padding: 0.75rem 1rem;
+    border-radius: 0.65rem;
+    border: 1px solid rgb(51 245 115 / 0.45);
+    background: var(--lp-destaque-fundo);
+    color: var(--lp-texto);
+    line-height: 1.45;
+}
+
+.fi-simple-layout .lp-login-cadastro-link {
+    color: var(--lp-destaque-texto);
+    font-weight: 700;
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.18em;
+}
+
+.fi-simple-layout .lp-login-cadastro-link:hover,
+.fi-simple-layout .lp-login-cadastro-link:focus-visible {
+    color: var(--lp-verde);
+    outline: none;
+}
